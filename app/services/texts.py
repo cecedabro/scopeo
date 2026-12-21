@@ -1,0 +1,100 @@
+"""Dutch and English texts for the pages, pure functions (agent task file: D01-D07).
+The pages use English by default; "nl" is Dutch. Any other language counts as English."""
+
+import re  # noqa: F401  (D06 and D07 may use it)
+
+LANGS = ("en", "nl")
+
+
+def pick_language(accept_language: str | None, supported: tuple[str, ...] = LANGS) -> str:
+    """TODO (task D01). The page language from an Accept-Language header such as "nl-BE,nl;q=0.9,en;q=0.8".
+
+    1. None or "" -> "en".
+    2. Split on ",". For each item: the tag is the part before ";", lower-cased, and only the part
+       before the first "-" counts ("nl-BE" -> "nl"). q is 1.0 unless the item has "q=<number>" (a q
+       that is not a number counts as 0).
+    3. Only tags in `supported` count, and only with q > 0. Return the tag with the highest q; on a tie
+       the first one wins. Nothing usable (for example "fr,de" or "*") -> "en".
+    """
+    raise NotImplementedError
+
+
+def translate_label(label: str, lang: str) -> str:
+    """TODO (task D02). The request label in Dutch when lang == "nl", otherwise unchanged.
+
+    Dutch table (unknown label: return it unchanged):
+    "Ready to watch" -> "Klaar om te kijken"; "Declined" -> "Afgewezen";
+    "Waiting for approval" -> "Wacht op goedkeuring"; "Downloading" -> "Wordt gedownload";
+    "Almost ready" -> "Bijna klaar"; "Problem, looking into it" -> "Probleem, wordt uitgezocht";
+    "Waiting to start" -> "Wacht om te beginnen"; "Partly ready" -> "Deels klaar";
+    "Searching for a source" -> "Bron wordt gezocht"; "Requested" -> "Aangevraagd".
+    """
+    raise NotImplementedError
+
+
+def translate_action(text: str, lang: str) -> str:
+    """TODO (task D03). The search result button text in Dutch when lang == "nl", otherwise unchanged.
+
+    "Request" -> "Aanvragen"; "Already requested" -> "Al aangevraagd"; "On its way" -> "Onderweg";
+    "Partly available" -> "Deels beschikbaar"; "Ready to watch" -> "Klaar om te kijken".
+    Any other text is returned unchanged.
+    """
+    raise NotImplementedError
+
+
+def ui_text(key: str, lang: str) -> str:
+    """TODO (task D04). A fixed page text by key: English, or Dutch when lang == "nl".
+
+    Keep the table in a module-level dict `_UI` with (English, Dutch) pairs. An unknown key returns the key.
+    your_requests: "Your requests" / "Jouw aanvragen"
+    search: "Search" / "Zoeken"
+    sign_out: "Sign out" / "Uitloggen"
+    sign_in: "Sign in" / "Inloggen"
+    password: "Password" / "Wachtwoord"
+    requested_ok: "Requested. It shows up here as soon as it is approved." / "Aangevraagd. Het verschijnt hier zodra het is goedgekeurd."
+    nothing_found: "Nothing found. Try another spelling." / "Niets gevonden. Probeer een andere spelling."
+    type_two: "Type at least two letters." / "Typ minstens twee letters."
+    movie: "Movie" / "Film"
+    series: "Series" / "Serie"
+    previous: "Previous" / "Vorige"
+    next: "Next" / "Volgende"
+    request: "Request" / "Aanvragen"
+    reload: "Reload the page to refresh." / "Laad de pagina opnieuw om te verversen."
+    try_again: "The library is not answering right now. Try again in a minute." / "De bibliotheek antwoordt nu niet. Probeer het over een minuut opnieuw."
+    search_label: "Movie or series" / "Film of serie"
+    """
+    raise NotImplementedError
+
+
+def translate_eta(eta: str | None, lang: str) -> str | None:
+    """TODO (task D05). The text of eta_text() in Dutch when lang == "nl"; None stays None.
+
+    1. "less than a minute" -> "minder dan een minuut"; "more than a day" -> "meer dan een dag".
+    2. A text starting with "about " -> "ongeveer " + the rest, where every " h" becomes " u"
+       ("about 2 h 5 min" -> "ongeveer 2 u 5 min", "about 5 min" -> "ongeveer 5 min").
+    3. Anything else, or lang not "nl": unchanged.
+    """
+    raise NotImplementedError
+
+
+def translate_relative(text: str | None, lang: str) -> str | None:
+    """TODO (task D06). The text of relative_time() in Dutch when lang == "nl"; None stays None.
+
+    "just now" -> "zojuist"; "yesterday" -> "gisteren"; "{n} min ago" -> "{n} min geleden";
+    "{n} h ago" -> "{n} u geleden"; "{n} days ago" -> "{n} dagen geleden" (n is whole digits).
+    A date like "2026-11-21" and anything else stay unchanged, and so does everything when lang is not "nl".
+    """
+    raise NotImplementedError
+
+
+def translate_summary(text: str, lang: str) -> str:
+    """TODO (task D07). The text of summary_line() in Dutch when lang == "nl", otherwise unchanged.
+
+    1. "No requests yet." -> "Nog geen aanvragen."
+    2. "{n} request" / "{n} requests" optionally followed by ", {k} downloading" and then optionally
+       ", {k} ready" -> "{n} aanvraag" (n == 1) or "{n} aanvragen", then ", {k} bezig met downloaden"
+       and ", {k} klaar". Example: "3 requests, 1 downloading, 1 ready" ->
+       "3 aanvragen, 1 bezig met downloaden, 1 klaar".
+    3. Anything that does not fit: unchanged.
+    """
+    raise NotImplementedError

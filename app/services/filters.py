@@ -1,0 +1,44 @@
+"""Filters for search results and a statistics line, pure functions (agent task file: D12-D16)."""
+
+from app.clients.types import SearchResult
+
+
+def parse_kind(raw: str | None) -> str:
+    """TODO (task D12). "movie" or "tv" exactly (no stripping, no capitals) -> that text; anything else
+    (None, "", "all", "Movie") -> "all"."""
+    raise NotImplementedError
+
+
+def parse_flag(raw: str | None) -> bool:
+    """TODO (task D13). True for a checked box. A str that, stripped and lower-cased, is "1", "on",
+    "true" or "yes" -> True. Everything else (None, "", "0", "off", numbers) -> False."""
+    raise NotImplementedError
+
+
+def filter_results(
+    results: list[SearchResult], kind: str, hide_available: bool
+) -> list[SearchResult]:
+    """TODO (task D14). Keep the order and drop results.
+
+    1. kind "movie" or "tv": keep only results with that media_type. Any other kind ("all"): keep every type.
+    2. hide_available True: also drop results whose status is "available".
+    """
+    raise NotImplementedError
+
+
+def dedupe_results(results: list[SearchResult]) -> list[SearchResult]:
+    """TODO (task D15). Remove repeats: results with the same (media_type, tmdb_id) count as one.
+    Keep the first of each, in the original order."""
+    raise NotImplementedError
+
+
+def invite_stats(states: list[str]) -> str:
+    """TODO (task D16). One line about invites for the admin. `states` has one of "used", "open",
+    "expired", "revoked" per invite.
+
+    1. No invites -> "No invites yet."
+    2. Otherwise f"{n} invite" and add "s" unless n == 1, then ": " and the non-zero counts joined
+       by ", " as f"{count} {state}" in the order used, open, expired, revoked.
+       Example: "5 invites: 3 used, 1 open, 1 revoked". Unknown states count toward n but are not listed.
+    """
+    raise NotImplementedError

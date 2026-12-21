@@ -1,0 +1,46 @@
+"""Seasons of a series, pure functions (agent task file: D08-D11)."""
+
+
+def parse_seasons(raw: list[str]) -> list[int] | None:
+    """TODO (task D08). Season numbers from the checked boxes of a form (a list of strings).
+
+    1. Not a list, an empty list, or more than 50 items -> None.
+    2. Every item must be a str that, after stripping spaces, is 1 or 2 ASCII digits (0-9 only, check
+       each character; not str.isdigit) with a value of at least 1. Any bad item -> None for the whole list.
+    3. Return the numbers as a sorted list without duplicates.
+    """
+    raise NotImplementedError
+
+
+def season_text(seasons: list[int]) -> str:
+    """TODO (task D09). Season numbers as plain English.
+
+    1. Sort and remove duplicates first. An empty list -> "All seasons".
+    2. Join runs of consecutive numbers: a run of one is "3", a longer run is "1-3" (first-last).
+       Runs are joined by ", ".
+    3. Prefix "Season " when there is exactly one season number, else "Seasons ".
+       Examples: [2] -> "Season 2"; [1, 2, 3] -> "Seasons 1-3"; [1, 3, 5] -> "Seasons 1, 3, 5";
+       [5, 4, 2, 1] -> "Seasons 1-2, 4-5".
+    """
+    raise NotImplementedError
+
+
+def seasons_body(tmdb_id: int, seasons: list[int]) -> dict:
+    """TODO (task D10). The JSON body for Seerr's `POST /api/v1/request` for a series with chosen seasons.
+
+    {"mediaType": "tv", "mediaId": tmdb_id, "seasons": <sorted list without duplicates>}.
+    An empty list gives "seasons": "all" (the string).
+    """
+    raise NotImplementedError
+
+
+def available_seasons(raw: dict) -> list[int]:
+    """TODO (task D11). The seasons worth offering, from Seerr's `/api/v1/tv/{id}` answer.
+
+    1. raw.get("seasons") is a list (missing or None counts as empty) of dicts like
+       {"seasonNumber": 1, "episodeCount": 10}. Skip items that are not dicts.
+    2. Keep a season when seasonNumber is an int (not a bool) of at least 1 and episodeCount (default 0)
+       is an int of at least 1. Season 0 (specials) and seasons without episodes are dropped.
+    3. Return the numbers sorted, without duplicates.
+    """
+    raise NotImplementedError
