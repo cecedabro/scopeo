@@ -47,14 +47,20 @@ def expires_text(expires_at: datetime, now: datetime) -> str:
 
 
 def short_label(text: str, width: int) -> str:
-    """TODO (task C06). Cut a text to at most `width` characters.
+    """Cut a text to at most `width` characters.
 
     1. width below 1 -> "".
     2. Text no longer than width -> unchanged.
     3. width == 1 -> "…".
     4. Otherwise the first width - 1 characters, with trailing spaces removed, plus "…".
     """
-    raise NotImplementedError
+    if width < 1:
+        return ""
+    if len(text) <= width:
+        return text
+    if width == 1:
+        return "…"
+    return text[: width - 1].rstrip() + "…"
 
 
 def invite_message(username: str, link: str, hours: int) -> str:
