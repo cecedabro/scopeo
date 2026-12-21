@@ -16,7 +16,7 @@ Rules for every task:
   accept: make task K="b02"
 - [x] B03: In app/services/inputs.py fill in `parse_media_type` as its docstring says
   accept: make task K="b03"
-- [ ] B04: In app/clients/seerr_parse.py fill in `parse_title` as its docstring says
+- [x] B04: In app/clients/seerr_parse.py fill in `parse_title` as its docstring says
   accept: make task K="b04"
 - [ ] B05: In app/services/present.py fill in `relative_time` as its docstring says
   accept: make task K="b05"

@@ -81,9 +81,14 @@ def request_body(tmdb_id: int, media_type: str) -> dict:
 
 
 def parse_title(raw: dict, media_type: str) -> str | None:
-    """TODO (task B04). The title from Seerr's `/api/v1/movie/{id}` or `/api/v1/tv/{id}` answer.
+    """The title from Seerr's `/api/v1/movie/{id}` or `/api/v1/tv/{id}` answer.
 
     1. For media_type "movie" read raw["title"]; for anything else read raw["name"] (use .get).
     2. Not a str -> None. Strip spaces; empty after stripping -> None. Otherwise the stripped text.
     """
-    raise NotImplementedError
+    key = "title" if media_type == "movie" else "name"
+    val = raw.get(key)
+    if not isinstance(val, str):
+        return None
+    stripped = val.strip()
+    return stripped if stripped else None
