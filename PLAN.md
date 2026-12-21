@@ -24,7 +24,7 @@ Rules for every task:
   accept: make task K="b06"
 - [x] B07: In app/services/present.py fill in `result_action` as its docstring says
   accept: make task K="b07"
-- [ ] B08: In app/services/present.py fill in `summary_line` as its docstring says
+- [x] B08: In app/services/present.py fill in `summary_line` as its docstring says
   accept: make task K="b08"
 - [ ] B09: In app/services/present.py fill in `bar_text` as its docstring says
   accept: make task K="b09"

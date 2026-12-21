@@ -79,7 +79,7 @@ def result_action(status: str) -> tuple[str, bool]:
 
 
 def summary_line(rows: list[Row]) -> str:
-    """TODO (task B08). One sentence above the request list.
+    """One sentence above the request list.
 
     1. No rows -> "No requests yet."
     2. Otherwise f"{n} request" and add "s" unless n == 1.
@@ -87,7 +87,17 @@ def summary_line(rows: list[Row]) -> str:
     4. If any rows have label "Ready to watch" (count ready), append f", {ready} ready".
        Examples: "1 request", "3 requests, 1 downloading, 1 ready".
     """
-    raise NotImplementedError
+    n = len(rows)
+    if n == 0:
+        return "No requests yet."
+    part = f"{n} request{'s' if n != 1 else ''}"
+    busy = sum(1 for r in rows if r.state in ("downloading", "importing"))
+    ready = sum(1 for r in rows if r.label == "Ready to watch")
+    if busy:
+        part += f", {busy} downloading"
+    if ready:
+        part += f", {ready} ready"
+    return part
 
 
 def bar_text(percent: int | None, eta: str | None, size: str | None) -> str:
