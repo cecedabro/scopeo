@@ -22,5 +22,5 @@ Rules for every task:
   accept: make task K="c05"
 - [x] C06: In app/services/cliformat.py fill in `short_label` as its docstring says
   accept: make task K="c06"
-- [ ] C07: In app/services/cliformat.py fill in `invite_message` as its docstring says
+- [x] C07: In app/services/cliformat.py fill in `invite_message` as its docstring says
   accept: make task K="c07"
