@@ -52,5 +52,9 @@ def parse_tmdb_id(raw: str | None) -> int | None:
 
 
 def parse_media_type(raw: str | None) -> str | None:
-    """TODO (task B03). "movie" or "tv" exactly (no stripping, no capitals), else None."""
-    raise NotImplementedError
+    """ "movie" or "tv" exactly (no stripping, no capitals), else None."""
+    if raw == "movie":
+        return "movie"
+    if raw == "tv":
+        return "tv"
+    return None

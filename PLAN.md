@@ -14,7 +14,7 @@ Rules for every task:
   accept: make task K="b01"
 - [x] B02: In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says
   accept: make task K="b02"
-- [ ] B03: In app/services/inputs.py fill in `parse_media_type` as its docstring says
+- [x] B03: In app/services/inputs.py fill in `parse_media_type` as its docstring says
   accept: make task K="b03"
 - [ ] B04: In app/clients/seerr_parse.py fill in `parse_title` as its docstring says
   accept: make task K="b04"
