@@ -55,7 +55,7 @@ def pick_language(accept_language: str | None, supported: tuple[str, ...] = LANG
 
 
 def translate_label(label: str, lang: str) -> str:
-    """TODO (task D02). The request label in Dutch when lang == "nl", otherwise unchanged.
+    """The request label in Dutch when lang == "nl", otherwise unchanged.
 
     Dutch table (unknown label: return it unchanged):
     "Ready to watch" -> "Klaar om te kijken"; "Declined" -> "Afgewezen";
@@ -64,7 +64,22 @@ def translate_label(label: str, lang: str) -> str:
     "Waiting to start" -> "Wacht om te beginnen"; "Partly ready" -> "Deels klaar";
     "Searching for a source" -> "Bron wordt gezocht"; "Requested" -> "Aangevraagd".
     """
-    raise NotImplementedError
+    if lang != "nl":
+        return label
+
+    _LABELS = {
+        "Ready to watch": "Klaar om te kijken",
+        "Declined": "Afgewezen",
+        "Waiting for approval": "Wacht op goedkeuring",
+        "Downloading": "Wordt gedownload",
+        "Almost ready": "Bijna klaar",
+        "Problem, looking into it": "Probleem, wordt uitgezocht",
+        "Waiting to start": "Wacht om te beginnen",
+        "Partly ready": "Deels klaar",
+        "Searching for a source": "Bron wordt gezocht",
+        "Requested": "Aangevraagd",
+    }
+    return _LABELS.get(label, label)
 
 
 def translate_action(text: str, lang: str) -> str:

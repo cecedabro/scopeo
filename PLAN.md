@@ -12,7 +12,7 @@ Rules for every task:
 
 - [x] D01: In app/services/texts.py fill in `pick_language` as its docstring says
   accept: make task K="d01"
-- [ ] D02: In app/services/texts.py fill in `translate_label` as its docstring says
+- [x] D02: In app/services/texts.py fill in `translate_label` as its docstring says
   accept: make task K="d02"
 - [ ] D03: In app/services/texts.py fill in `translate_action` as its docstring says
   accept: make task K="d03"
