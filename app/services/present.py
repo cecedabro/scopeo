@@ -49,7 +49,13 @@ def badge_class(label: str) -> str:
     3. "Declined", "Problem, looking into it" -> "bad".
     4. Anything else -> "wait".
     """
-    raise NotImplementedError
+    if label == "Ready to watch":
+        return "good"
+    if label in ("Downloading", "Almost ready", "Partly ready"):
+        return "busy"
+    if label in ("Declined", "Problem, looking into it"):
+        return "bad"
+    return "wait"
 
 
 def result_action(status: str) -> tuple[str, bool]:
