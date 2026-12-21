@@ -83,13 +83,23 @@ def translate_label(label: str, lang: str) -> str:
 
 
 def translate_action(text: str, lang: str) -> str:
-    """TODO (task D03). The search result button text in Dutch when lang == "nl", otherwise unchanged.
+    """The search result button text in Dutch when lang == "nl", otherwise unchanged.
 
     "Request" -> "Aanvragen"; "Already requested" -> "Al aangevraagd"; "On its way" -> "Onderweg";
     "Partly available" -> "Deels beschikbaar"; "Ready to watch" -> "Klaar om te kijken".
     Any other text is returned unchanged.
     """
-    raise NotImplementedError
+    if lang != "nl":
+        return text
+
+    _ACTIONS = {
+        "Request": "Aanvragen",
+        "Already requested": "Al aangevraagd",
+        "On its way": "Onderweg",
+        "Partly available": "Deels beschikbaar",
+        "Ready to watch": "Klaar om te kijken",
+    }
+    return _ACTIONS.get(text, text)
 
 
 def ui_text(key: str, lang: str) -> str:
