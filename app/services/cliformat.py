@@ -26,14 +26,24 @@ def format_table(headers: list[str], rows: list[list[str]]) -> str:
 
 
 def expires_text(expires_at: datetime, now: datetime) -> str:
-    """TODO (task C05). How long an invite is still valid. Both datetimes have the same timezone.
+    """How long an invite is still valid. Both datetimes have the same timezone.
 
     1. seconds = (expires_at - now).total_seconds(); zero or less -> "expired".
     2. Under 3600 -> f"in {minutes} min" (whole minutes, rounded down, but at least 1).
     3. Under 48 hours -> f"in {hours} h" (rounded down).
     4. Otherwise f"in {days} days" (rounded down).
     """
-    raise NotImplementedError
+    total_seconds = (expires_at - now).total_seconds()
+    if total_seconds <= 0:
+        return "expired"
+    minutes = int(total_seconds // 60) or 1
+    if total_seconds < 3600:
+        return f"in {minutes} min"
+    hours = int(total_seconds // 3600)
+    if total_seconds < 172800:
+        return f"in {hours} h"
+    days = int(total_seconds // 86400)
+    return f"in {days} days"
 
 
 def short_label(text: str, width: int) -> str:
