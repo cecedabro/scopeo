@@ -10,7 +10,10 @@ def percent(size: int, size_left: int) -> int:
     2. done = (size - size_left) * 100 // size.
     3. Clamp to 0..100 (size_left may be larger than size or negative).
     """
-    raise NotImplementedError
+    if size <= 0:
+        return 0
+    done = (size - size_left) * 100 // size
+    return max(0, min(100, done))
 
 
 def download_state(entry: dict) -> str:
