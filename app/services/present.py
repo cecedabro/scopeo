@@ -120,11 +120,20 @@ def bar_text(percent: int | None, eta: str | None, size: str | None) -> str:
 
 
 def page_slice(items: list, page: int, per_page: int) -> tuple[list, bool, bool]:
-    """TODO (task B10). One page of a list: (items on that page, has previous, has next).
+    """One page of a list: (items on that page, has previous, has next).
 
     1. A page below 1 counts as 1; a per_page below 1 counts as 1. Pages start at 1.
     2. start = (page - 1) * per_page; the items are items[start:start + per_page].
     3. has previous = page > 1; has next = start + per_page < len(items).
        A page past the end gives an empty list, has previous True, has next False.
     """
-    raise NotImplementedError
+    if page < 1:
+        page = 1
+    if per_page < 1:
+        per_page = 1
+    start = (page - 1) * per_page
+    end = start + per_page
+    sliced = items[start:end]
+    has_prev = page > 1
+    has_next = end < len(items)
+    return sliced, has_prev, has_next

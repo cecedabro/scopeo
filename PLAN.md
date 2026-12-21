@@ -28,5 +28,5 @@ Rules for every task:
   accept: make task K="b08"
 - [x] B09: In app/services/present.py fill in `bar_text` as its docstring says
   accept: make task K="b09"
-- [ ] B10: In app/services/present.py fill in `page_slice` as its docstring says (the last one: it also switches on the page tests, run `make check` fully)
+- [x] B10: In app/services/present.py fill in `page_slice` as its docstring says (the last one: it also switches on the page tests, run `make check` fully)
   accept: make task K="b10"
