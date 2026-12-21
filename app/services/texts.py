@@ -169,13 +169,33 @@ def translate_eta(eta: str | None, lang: str) -> str | None:
 
 
 def translate_relative(text: str | None, lang: str) -> str | None:
-    """TODO (task D06). The text of relative_time() in Dutch when lang == "nl"; None stays None.
+    """The text of relative_time() in Dutch when lang == "nl"; None stays None.
 
     "just now" -> "zojuist"; "yesterday" -> "gisteren"; "{n} min ago" -> "{n} min geleden";
     "{n} h ago" -> "{n} u geleden"; "{n} days ago" -> "{n} dagen geleden" (n is whole digits).
     A date like "2026-11-21" and anything else stay unchanged, and so does everything when lang is not "nl".
     """
-    raise NotImplementedError
+    if lang != "nl" or text is None:
+        return text
+
+    _RELT = {
+        "just now": "zojuist",
+        "yesterday": "gisteren",
+    }
+    if text in _RELT:
+        return _RELT[text]
+
+    for suffix, nl_suffix in [
+        (" min ago", " min geleden"),
+        (" h ago", " u geleden"),
+        (" days ago", " dagen geleden"),
+    ]:
+        if text.endswith(suffix):
+            n = text[: -len(suffix)]
+            if n.isdigit():
+                return f"{n}{nl_suffix}"
+
+    return text
 
 
 def translate_summary(text: str, lang: str) -> str:
