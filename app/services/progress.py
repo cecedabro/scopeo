@@ -25,7 +25,14 @@ def download_state(entry: dict) -> str:
     4. "problem" if status is "failed", "warning" or "downloadClientUnavailable".
     5. everything else (paused, queued, delay, unknown, empty entry) -> "waiting".
     """
-    raise NotImplementedError
+    status = entry.get("status", "")
+    if status == "completed" or (entry.get("size") and entry.get("sizeLeft") == 0):
+        return "importing"
+    if status == "downloading":
+        return "downloading"
+    if status in ("failed", "warning", "downloadClientUnavailable"):
+        return "problem"
+    return "waiting"
 
 
 def pick_download(entries: list[dict]) -> dict | None:
