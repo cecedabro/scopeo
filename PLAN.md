@@ -10,7 +10,7 @@ Rules for every task:
 - Do not touch tests, SPEC.md, AGENTS.md, Makefile, pyproject.toml, `docs/`, `migrations/`, or anything in `.agent-protected`.
 - Never run a formatter on the whole repo. Format only your own file.
 
-- [ ] C01: In app/services/series.py fill in `time_to_seconds` as its docstring says
+- [x] C01: In app/services/series.py fill in `time_to_seconds` as its docstring says
   accept: make task K="c01"
 - [ ] C02: In app/services/series.py fill in `combine_downloads` as its docstring says
   accept: make task K="c02"

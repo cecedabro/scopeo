@@ -5,7 +5,7 @@ from app.services.progress import download_state  # noqa: F401  (C02 and C03 use
 
 
 def time_to_seconds(time_left: str | None) -> int | None:
-    """TODO (task C01). Seerr's "HH:MM:SS" as seconds.
+    """Seerr's "HH:MM:SS" as seconds.
 
     1. Not a str -> None.
     2. Split on ":"; there must be exactly three parts and each part must be non-empty and made only
@@ -13,7 +13,16 @@ def time_to_seconds(time_left: str | None) -> int | None:
     3. Return hours * 3600 + minutes * 60 + seconds (hours may be more than 24, minutes and seconds
        are not range checked).
     """
-    raise NotImplementedError
+    if not isinstance(time_left, str):
+        return None
+    parts = time_left.split(":")
+    if len(parts) != 3:
+        return None
+    for part in parts:
+        if not part or not all(c in "0123456789" for c in part):
+            return None
+    h, m, s = int(parts[0]), int(parts[1]), int(parts[2])
+    return h * 3600 + m * 60 + s
 
 
 def combine_downloads(entries: list[dict]) -> dict | None:
