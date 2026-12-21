@@ -14,7 +14,7 @@ Rules for every task:
   accept: make task K="a01"
 - [x] A02: In app/clients/seerr_parse.py fill in `parse_request` as its docstring says
   accept: make task K="a02"
-- [ ] A03: In app/clients/seerr_parse.py fill in `request_body` as its docstring says
+- [x] A03: In app/clients/seerr_parse.py fill in `request_body` as its docstring says
   accept: make task K="a03"
 - [ ] A04: In app/services/progress.py fill in `percent` as its docstring says
   accept: make task K="a04"

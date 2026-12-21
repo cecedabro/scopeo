@@ -66,10 +66,15 @@ def parse_request(raw: dict) -> MyRequest:
 
 
 def request_body(tmdb_id: int, media_type: str) -> dict:
-    """TODO (task A03). The JSON body for Seerr's `POST /api/v1/request`.
+    """The JSON body for Seerr's `POST /api/v1/request`.
 
     1. "movie" -> {"mediaType": "movie", "mediaId": tmdb_id}
     2. "tv" -> {"mediaType": "tv", "mediaId": tmdb_id, "seasons": "all"}
     3. anything else -> raise ValueError.
     """
-    raise NotImplementedError
+    if media_type == "movie":
+        return {"mediaType": "movie", "mediaId": tmdb_id}
+    elif media_type == "tv":
+        return {"mediaType": "tv", "mediaId": tmdb_id, "seasons": "all"}
+    else:
+        raise ValueError(f"Unsupported media type: {media_type}")
