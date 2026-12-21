@@ -1,0 +1,58 @@
+"""Download progress helpers, pure functions (agent task file: A04-A08).
+An "entry" is one item of Seerr's `media.downloadStatus`, e.g.
+{"size": 8709331129, "sizeLeft": 6498271232, "status": "downloading", "timeLeft": "02:31:54"}."""
+
+
+def percent(size: int, size_left: int) -> int:
+    """TODO (task A04). Whole percent downloaded, rounded down, always between 0 and 100.
+
+    1. If size is 0 or negative return 0.
+    2. done = (size - size_left) * 100 // size.
+    3. Clamp to 0..100 (size_left may be larger than size or negative).
+    """
+    raise NotImplementedError
+
+
+def download_state(entry: dict) -> str:
+    """TODO (task A05). One of "downloading", "importing", "waiting", "problem".
+
+    1. status = entry.get("status", "").
+    2. "importing" if status == "completed", or if entry has a truthy "size" and entry.get("sizeLeft") == 0.
+    3. "downloading" if status == "downloading".
+    4. "problem" if status is "failed", "warning" or "downloadClientUnavailable".
+    5. everything else (paused, queued, delay, unknown, empty entry) -> "waiting".
+    """
+    raise NotImplementedError
+
+
+def pick_download(entries: list[dict]) -> dict | None:
+    """TODO (task A06). Choose the entry to show when a request has several.
+
+    1. No entries -> None.
+    2. If any entry has download_state "downloading", return the one with the largest "sizeLeft"
+       (missing counts as 0).
+    3. Otherwise return the first entry. Return the entry object itself, not a copy.
+    """
+    raise NotImplementedError
+
+
+def eta_text(time_left: str | None) -> str | None:
+    """TODO (task A07). Turn Seerr's "HH:MM:SS" into plain English, or None.
+
+    1. None, "" or anything that is not three digit groups split by ":" -> None.
+    2. hours >= 24 -> "more than a day".
+    3. hours == 0 and minutes == 0 -> "less than a minute".
+    4. hours == 0 -> "about {minutes} min".
+    5. minutes == 0 -> "about {hours} h"; otherwise "about {hours} h {minutes} min".
+    """
+    raise NotImplementedError
+
+
+def human_size(n: int) -> str:
+    """TODO (task A08). Bytes as text with 1024-based units.
+
+    1. n < 1024 -> f"{n} B".
+    2. Otherwise divide by 1024 repeatedly through KB, MB, GB, TB and stop at the first unit where the
+       value is below 1024 (TB has no limit). Format with one decimal: "1.5 KB", "8.1 GB".
+    """
+    raise NotImplementedError

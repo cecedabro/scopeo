@@ -1,0 +1,32 @@
+# Paths the coding agent may not change, on top of agent-loop's defaults (tests/, PLAN.md, SPEC.md, AGENTS.md).
+# This file protects itself.
+Makefile
+pyproject.toml
+requirements.lock
+Dockerfile
+docker-entrypoint.sh
+.github/
+docs/
+CLAUDE.md
+README.md
+alembic.ini
+migrations/
+tests/
+# the security core and the app wiring are human-owned
+app/main.py
+app/config.py
+app/db.py
+app/models.py
+app/crypto.py
+app/cli.py
+app/clients/seerr.py
+app/clients/types.py
+app/services/auth.py
+app/services/audit.py
+app/services/devices.py
+app/services/errors.py
+app/services/invites.py
+app/services/ratelimit.py
+app/web/
+app/templates/
+app/static/

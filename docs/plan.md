@@ -4,6 +4,35 @@ Status: PLAN ONLY (written 2026-12-21 by the media session). Nothing is built or
 Name: Scopeo (Greek *skopeo*, "to look"; not the container tool `skopeo`, mind the spelling when searching).
 Owner: Cédric. A fresh session should be able to build v1 from this file alone. Read "Rules for the builder" first.
 
+## Update 2026-12-21 (supersedes the poller design below)
+**No poller, no Radarr/Sonarr keys.** Seerr already returns download progress per request
+(`media.downloadStatus`: size, sizeLeft, status, timeLeft, for Radarr and Sonarr alike) to the logged-in user. So the
+public pod talks to **Seerr only**, as the user, with that user's own Seerr session (stored encrypted per device). Seerr
+itself verifies the Jellyfin password (`POST /api/v1/auth/jellyfin`), so Scopeo does not talk to Jellyfin either.
+One deployment plus Postgres. Wherever the text below says "scopeo-poller", "Radarr queue" or "Jellyfin login", read
+"Seerr's `downloadStatus`" and "Seerr login". Egress of the pod: Seerr :5055 and its Postgres only.
+
+**Built so far (repo state):** gate (identical blank page, redeem via `POST /_r`, device cookie), invites (single use,
+hashed, atomic burn, 48 h), devices (revocable), login through Seerr, rate limits, audit log, admin CLI
+(`python -m app.cli ...`), Alembic migration, Dockerfile, CI, 43 tests on the security core. **Agent loop A** is
+prepared: ten pure helper functions (stubs + judge tests), see PLAN.md and "How the agent builds" below.
+
+## How the agent builds (local agent loop)
+Process from `local-ai-agent/docs/AGENT-LOOP.md`, tuned by the Dewdrop session:
+- Claude writes ALL glue (routes, templates, models, migrations, wiring) and every security-sensitive part; the agent
+  fills in small pure functions (1-3 per task, file and function names in the task title, `accept:` runs only that
+  task's tests).
+- Judge tests are written first and proven with a private reference solution kept OUT of the repo
+  (`~/scopeo-reference/` on the Mac); then the stubs go in. 10-20 tasks per loop, one loop per phase, merge before the next.
+- Step tests carry `@pytest.mark.task("A01")`; `tests/conftest.py` skips them while PLAN.md lists the task open, so
+  `make check` stays green mid-loop. `make task K="a01"` runs one task's tests.
+- Protected from the agent: tests, spec, security modules, models, migrations, templates, CSS, CI (`.agent-protected`).
+- Queue a loop from the status page "Start an agent loop" (repo `cecedabro/scopeo`, branch `agent/scopeo-loop-a`).
+  The devbox's GitHub token must include this repo (owner action in GitHub settings). The worker waits for CI.
+- Review each run: REPORT.md, `TASKS=all make test`, read the diff, fix small things on the branch.
+- Planned loops: A pure helpers (done: prepared), B Seerr client glue + pages (templates by Claude, query/format helpers
+  by the agent), C polish/English texts, later TV, subtitles, AI assistant.
+
 ## 1. What and why
 A small website that lets family (first: Cédric's dad) request movies and see how far they have downloaded.
 - Search and request through **Seerr** (Seerr keeps doing approval, quotas, Radarr/Sonarr handoff).

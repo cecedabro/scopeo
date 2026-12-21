@@ -1,0 +1,52 @@
+"""The FastAPI app (human-owned). Request flow: `guard` (CSRF, gate, headers) -> a route -> services."""
+
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+
+from app.config import get_settings
+from app.db import SessionLocal
+from app.services import devices
+from app.web import gate
+from app.web.deps import NoDevice
+from app.web.responses import APP_DIR
+from app.web.routes import gate as gate_routes
+from app.web.routes import pages
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
+settings = get_settings()
+
+app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
+app.include_router(gate_routes.router)
+app.include_router(pages.router)
+
+OPEN_PATHS = {("POST", "/_r"), ("GET", "/healthz")}
+
+
+@app.middleware("http")
+async def guard(request: Request, call_next):
+    """Anything without a valid device cookie, and every POST from another site, gets the blank page."""
+    if request.method not in ("GET", "HEAD", "OPTIONS") and not gate.same_origin(request):
+        return gate.blank()
+    if (request.method, request.url.path) not in OPEN_PATHS:
+        with SessionLocal() as db:
+            device = devices.find(db, request.cookies.get(gate.COOKIE, ""), settings)
+        if device is None:
+            return gate.blank()
+    response = await call_next(request)
+    for key, value in gate.COMMON_HEADERS.items():
+        response.headers.setdefault(key, value)
+    response.headers.setdefault("Content-Security-Policy", gate.PAGE_CSP)
+    return response
+
+
+@app.exception_handler(NoDevice)
+async def _no_device(request: Request, _exc):
+    return gate.blank()
+
+
+@app.exception_handler(404)
+async def _not_found(request: Request, _exc):
+    return gate.blank()

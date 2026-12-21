@@ -1,0 +1,8 @@
+:root { --bg: #14161a; --fg: #e8e8ea; --accent: #5ac8a8; --err: #ff7b7b; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 32rem; margin: 0 auto; padding: 2rem 1rem; }
+h1 { margin-top: 0; }
+label { display: block; margin: 1rem 0; }
+input { display: block; width: 100%; padding: .6rem; margin-top: .3rem; font: inherit; }
+button { padding: .6rem 1.2rem; font: inherit; background: var(--accent); border: 0; border-radius: .4rem; }
+.error { color: var(--err); }
