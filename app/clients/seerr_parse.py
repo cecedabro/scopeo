@@ -7,20 +7,41 @@ POSTER = "https://image.tmdb.org/t/p/w185"
 
 
 def parse_search(raw: dict) -> list[SearchResult]:
-    """TODO (task A01). Turn Seerr's `/api/v1/search` answer into SearchResult objects.
-
-    1. Loop over `raw.get("results", [])`; keep only items whose `mediaType` is "movie" or "tv"
-       (skip "person" and anything else).
-    2. title: `title` for a movie, `name` for tv; skip the item if there is no title.
-    3. year: first 4 characters of `releaseDate` (movie) or `firstAirDate` (tv), if they are digits, else None.
-    4. overview: `overview` or "" ; if longer than 300 characters keep the first 299, strip trailing
-       spaces and add "…" (so the result is at most 300 characters).
-    5. poster_url: POSTER + `posterPath` when there is one, else None.
-    6. status from `mediaInfo.status` (the key `mediaInfo` may be missing): 2 -> "pending",
-       3 -> "processing", 4 -> "partial", 5 -> "available", anything else or missing -> "requestable".
-    7. tmdb_id is the item's `id`.
-    """
-    raise NotImplementedError
+    """Turn Seerr's `/api/v1/search` answer into SearchResult objects."""
+    STATUS_MAP = {2: "pending", 3: "processing", 4: "partial", 5: "available"}
+    results: list[SearchResult] = []
+    for item in raw.get("results", []):
+        media_type = item.get("mediaType")
+        if media_type not in ("movie", "tv"):
+            continue
+        title = item.get("title") or item.get("name")
+        if not title:
+            continue
+        date_key = "releaseDate" if media_type == "movie" else "firstAirDate"
+        date_str = item.get(date_key) or ""
+        year = date_str[:4] if len(date_str) >= 4 and date_str[:4].isdigit() else None
+        overview = item.get("overview") or ""
+        if len(overview) > 300:
+            overview = overview[:299].rstrip() + "…"
+        poster = item.get("posterPath")
+        poster_url = POSTER + poster if poster else None
+        media_info = item.get("mediaInfo") or {}
+        status_code = media_info.get("status")
+        status = (
+            STATUS_MAP.get(status_code, "requestable") if status_code is not None else "requestable"
+        )
+        results.append(
+            SearchResult(
+                tmdb_id=item["id"],
+                media_type=media_type,
+                title=title,
+                year=year,
+                overview=overview,
+                poster_url=poster_url,
+                status=status,
+            )
+        )
+    return results
 
 
 def parse_request(raw: dict) -> MyRequest:

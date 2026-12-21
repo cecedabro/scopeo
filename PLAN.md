@@ -10,7 +10,7 @@ Rules for every task:
 - Do not touch tests, SPEC.md, AGENTS.md, Makefile, pyproject.toml, `docs/`, `migrations/`, or anything in `.agent-protected`.
 - Never run a formatter on the whole repo. Format only your own file.
 
-- [ ] A01: In app/clients/seerr_parse.py fill in `parse_search` as its docstring says
+- [x] A01: In app/clients/seerr_parse.py fill in `parse_search` as its docstring says
   accept: make task K="a01"
 - [ ] A02: In app/clients/seerr_parse.py fill in `parse_request` as its docstring says
   accept: make task K="a02"
