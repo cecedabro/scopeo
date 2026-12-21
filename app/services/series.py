@@ -60,7 +60,7 @@ def combine_downloads(entries: list[dict]) -> dict | None:
 
 
 def download_note(entries: list[dict]) -> str | None:
-    """TODO (task C03). A short text about how many downloads a request has.
+    """A short text about how many downloads a request has.
 
     1. Fewer than 2 entries -> None.
     2. Count the entries per download_state: "downloading", "importing", "waiting", "problem".
@@ -68,4 +68,15 @@ def download_note(entries: list[dict]) -> str | None:
        f"{count} {state}" in the order downloading, importing, waiting, problem.
        Example: "4 downloads: 2 downloading, 1 importing, 1 waiting".
     """
-    raise NotImplementedError
+    if len(entries) < 2:
+        return None
+
+    states_order = ["downloading", "importing", "waiting", "problem"]
+    counts = {s: 0 for s in states_order}
+    for e in entries:
+        ds = download_state(e)
+        if ds in counts:
+            counts[ds] += 1
+
+    parts = [f"{counts[s]} {s}" for s in states_order if counts[s] > 0]
+    return f"{len(entries)} downloads: {', '.join(parts)}"
