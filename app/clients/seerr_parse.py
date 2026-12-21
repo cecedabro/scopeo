@@ -45,14 +45,24 @@ def parse_search(raw: dict) -> list[SearchResult]:
 
 
 def parse_request(raw: dict) -> MyRequest:
-    """TODO (task A02). Turn one item of Seerr's `/api/v1/request` list into a MyRequest.
+    """Turn one item of Seerr's `/api/v1/request` list into a MyRequest.
 
     1. request_id = raw["id"]; request_status = raw["status"]; media_type = raw["type"].
     2. tmdb_id = raw["media"]["tmdbId"]; media_status = raw["media"].get("status", 1).
     3. downloads = tuple of the entries in raw["media"].get("downloadStatus"), which may be missing or
        None (then an empty tuple). Keep the entries untouched.
     """
-    raise NotImplementedError
+    media = raw["media"]
+    download_status = media.get("downloadStatus")
+    downloads = tuple(download_status) if download_status else ()
+    return MyRequest(
+        request_id=raw["id"],
+        tmdb_id=media["tmdbId"],
+        media_type=raw["type"],
+        request_status=raw["status"],
+        media_status=media.get("status", 1),
+        downloads=downloads,
+    )
 
 
 def request_body(tmdb_id: int, media_type: str) -> dict:

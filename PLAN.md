@@ -12,7 +12,7 @@ Rules for every task:
 
 - [x] A01: In app/clients/seerr_parse.py fill in `parse_search` as its docstring says
   accept: make task K="a01"
-- [ ] A02: In app/clients/seerr_parse.py fill in `parse_request` as its docstring says
+- [x] A02: In app/clients/seerr_parse.py fill in `parse_request` as its docstring says
   accept: make task K="a02"
 - [ ] A03: In app/clients/seerr_parse.py fill in `request_body` as its docstring says
   accept: make task K="a03"

@@ -1,2 +1,3 @@
 # Progress (the agent appends 3 lines per task)
 A01: Implemented `parse_search` in `app/clients/seerr_parse.py`. Parses Seerr's `/api/v1/search` JSON into `SearchResult` objects — filters by mediaType (movie/tv), extracts title/year/overview/poster_url/status/tmdb_id, truncates overview to 300 chars, maps mediaInfo.status codes. All 3 a01 tests pass, `make check` clean. Next task A02 will implement `parse_request`.
+A02: Implemented `parse_request` in `app/clients/seerr_parse.py`. Extracts request_id/status/type from raw, tmdb_id/media_status from raw["media"], and converts downloadStatus (or None/missing) to a tuple for the downloads field. All 2 a02 tests pass, `make check` clean. Next task A03 will implement `request_body`.
