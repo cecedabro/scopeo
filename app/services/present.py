@@ -101,7 +101,7 @@ def summary_line(rows: list[Row]) -> str:
 
 
 def bar_text(percent: int | None, eta: str | None, size: str | None) -> str:
-    """TODO (task B09). The text next to a progress bar.
+    """Return the text next to a progress bar.
 
     1. percent is None -> "" (empty string).
     2. Start with f"{percent}%".
@@ -109,7 +109,14 @@ def bar_text(percent: int | None, eta: str | None, size: str | None) -> str:
     4. If eta is truthy append f", {eta} left".
        Examples: "42% of 8.1 GB, about 2 h left", "100%", "7% of 1.0 GB".
     """
-    raise NotImplementedError
+    if percent is None:
+        return ""
+    parts = [f"{percent}%"]
+    if size:
+        parts.append(f" of {size}")
+    if eta:
+        parts.append(f", {eta} left")
+    return "".join(parts)
 
 
 def page_slice(items: list, page: int, per_page: int) -> tuple[list, bool, bool]:
