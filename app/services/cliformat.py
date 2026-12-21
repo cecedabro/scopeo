@@ -4,14 +4,25 @@ from datetime import datetime
 
 
 def format_table(headers: list[str], rows: list[list[str]]) -> str:
-    """TODO (task C04). Plain aligned columns.
+    """Plain aligned columns.
 
     1. No rows -> "(none)" (just that text).
     2. Otherwise the header line first, then one line per row. Every column is as wide as its widest
        cell (header included), cells are left-aligned (str.ljust) and joined by two spaces.
     3. Remove trailing spaces from every line (rstrip). Lines are joined by "\\n" with no final newline.
     """
-    raise NotImplementedError
+    if not rows:
+        return "(none)"
+    ncols = len(headers)
+    widths = [len(h) for h in headers]
+    for row in rows:
+        for i in range(ncols):
+            widths[i] = max(widths[i], len(row[i]))
+    parts: list[str] = []
+    parts.append("  ".join(h.ljust(w) for h, w in zip(headers, widths, strict=True)).rstrip())
+    for row in rows:
+        parts.append("  ".join(row[i].ljust(widths[i]) for i in range(ncols)).rstrip())
+    return "\n".join(parts)
 
 
 def expires_text(expires_at: datetime, now: datetime) -> str:

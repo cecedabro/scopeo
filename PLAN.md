@@ -16,7 +16,7 @@ Rules for every task:
   accept: make task K="c02"
 - [x] C03: In app/services/series.py fill in `download_note` as its docstring says
   accept: make task K="c03"
-- [ ] C04: In app/services/cliformat.py fill in `format_table` as its docstring says
+- [x] C04: In app/services/cliformat.py fill in `format_table` as its docstring says
   accept: make task K="c04"
 - [ ] C05: In app/services/cliformat.py fill in `expires_text` as its docstring says
   accept: make task K="c05"
