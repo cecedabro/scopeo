@@ -22,7 +22,7 @@ Rules for every task:
   accept: make task K="b05"
 - [x] B06: In app/services/present.py fill in `badge_class` as its docstring says
   accept: make task K="b06"
-- [ ] B07: In app/services/present.py fill in `result_action` as its docstring says
+- [x] B07: In app/services/present.py fill in `result_action` as its docstring says
   accept: make task K="b07"
 - [ ] B08: In app/services/present.py fill in `summary_line` as its docstring says
   accept: make task K="b08"

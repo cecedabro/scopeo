@@ -59,7 +59,7 @@ def badge_class(label: str) -> str:
 
 
 def result_action(status: str) -> tuple[str, bool]:
-    """TODO (task B07). What the search page shows for one result: (button text, can request).
+    """What the search page shows for one result: (button text, can request).
 
     1. "pending" -> ("Already requested", False)
     2. "processing" -> ("On its way", False)
@@ -67,7 +67,15 @@ def result_action(status: str) -> tuple[str, bool]:
     4. "available" -> ("Ready to watch", False)
     5. anything else (including "requestable") -> ("Request", True)
     """
-    raise NotImplementedError
+    if status == "pending":
+        return ("Already requested", False)
+    if status == "processing":
+        return ("On its way", False)
+    if status == "partial":
+        return ("Partly available", False)
+    if status == "available":
+        return ("Ready to watch", False)
+    return ("Request", True)
 
 
 def summary_line(rows: list[Row]) -> str:
