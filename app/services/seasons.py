@@ -30,7 +30,7 @@ def parse_seasons(raw: list[str]) -> list[int] | None:
 
 
 def season_text(seasons: list[int]) -> str:
-    """TODO (task D09). Season numbers as plain English.
+    """Season numbers as plain English.
 
     1. Sort and remove duplicates first. An empty list -> "All seasons".
     2. Join runs of consecutive numbers: a run of one is "3", a longer run is "1-3" (first-last).
@@ -39,7 +39,29 @@ def season_text(seasons: list[int]) -> str:
        Examples: [2] -> "Season 2"; [1, 2, 3] -> "Seasons 1-3"; [1, 3, 5] -> "Seasons 1, 3, 5";
        [5, 4, 2, 1] -> "Seasons 1-2, 4-5".
     """
-    raise NotImplementedError
+    if not seasons:
+        return "All seasons"
+    nums = sorted(set(seasons))
+    runs: list[str] = []
+    start = nums[0]
+    end = nums[0]
+    for n in nums[1:]:
+        if n == end + 1:
+            end = n
+        else:
+            if start == end:
+                runs.append(str(start))
+            else:
+                runs.append(f"{start}-{end}")
+            start = end = n
+    if start == end:
+        runs.append(str(start))
+    else:
+        runs.append(f"{start}-{end}")
+    joined = ", ".join(runs)
+    if len(nums) == 1:
+        return f"Season {joined}"
+    return f"Seasons {joined}"
 
 
 def seasons_body(tmdb_id: int, seasons: list[int]) -> dict:
