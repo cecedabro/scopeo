@@ -36,14 +36,19 @@ def download_state(entry: dict) -> str:
 
 
 def pick_download(entries: list[dict]) -> dict | None:
-    """TODO (task A06). Choose the entry to show when a request has several.
+    """Choose the entry to show when a request has several.
 
     1. No entries -> None.
     2. If any entry has download_state "downloading", return the one with the largest "sizeLeft"
        (missing counts as 0).
     3. Otherwise return the first entry. Return the entry object itself, not a copy.
     """
-    raise NotImplementedError
+    if not entries:
+        return None
+    running = [e for e in entries if download_state(e) == "downloading"]
+    if running:
+        return max(running, key=lambda e: e.get("sizeLeft") or 0)
+    return entries[0]
 
 
 def eta_text(time_left: str | None) -> str | None:
