@@ -18,7 +18,7 @@ Rules for every task:
   accept: make task K="b03"
 - [x] B04: In app/clients/seerr_parse.py fill in `parse_title` as its docstring says
   accept: make task K="b04"
-- [ ] B05: In app/services/present.py fill in `relative_time` as its docstring says
+- [x] B05: In app/services/present.py fill in `relative_time` as its docstring says
   accept: make task K="b05"
 - [ ] B06: In app/services/present.py fill in `badge_class` as its docstring says
   accept: make task K="b06"

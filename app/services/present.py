@@ -6,11 +6,11 @@ from app.clients.types import Row
 
 
 def relative_time(iso: str | None, now: datetime) -> str | None:
-    """TODO (task B05). Turn an ISO time such as "2026-12-21T20:39:54.000Z" into plain English.
+    """Turn an ISO time such as "2026-12-21T20:39:54.000Z" into plain English.
 
     1. Not a non-empty str, or not parseable -> None. Use datetime.fromisoformat after replacing a
-       trailing "Z" by "+00:00". A time without a zone counts as UTC (replace(tzinfo=UTC)).
-       `now` is a timezone-aware datetime; seconds = (now - then).total_seconds().
+        trailing "Z" by "+00:00". A time without a zone counts as UTC (replace(tzinfo=UTC)).
+        `now` is a timezone-aware datetime; seconds = (now - then).total_seconds().
     2. Under 60 seconds, or in the future -> "just now".
     3. Under 3600 -> f"{minutes} min ago" (whole minutes, rounded down).
     4. Under 86400 -> f"{hours} h ago".
@@ -18,7 +18,27 @@ def relative_time(iso: str | None, now: datetime) -> str | None:
     6. Under 30 days (2592000 seconds) -> f"{days} days ago".
     7. Otherwise the date as "YYYY-MM-DD" (then.strftime("%Y-%m-%d")).
     """
-    raise NotImplementedError
+    if not isinstance(iso, str) or not iso:
+        return None
+    try:
+        parseable = iso.replace("Z", "+00:00")
+        then = datetime.fromisoformat(parseable)
+        if then.tzinfo is None:
+            then = then.replace(tzinfo=UTC)
+    except (ValueError, AttributeError):
+        return None
+    seconds = (now - then).total_seconds()
+    if seconds < 60:
+        return "just now"
+    if seconds < 3600:
+        return f"{int(seconds // 60)} min ago"
+    if seconds < 86400:
+        return f"{int(seconds // 3600)} h ago"
+    if seconds < 172800:
+        return "yesterday"
+    if seconds < 2592000:
+        return f"{int(seconds // 86400)} days ago"
+    return then.strftime("%Y-%m-%d")
 
 
 def badge_class(label: str) -> str:
