@@ -23,6 +23,11 @@ Request status: 1 waiting for approval, 2 approved, 3 declined. Media status: 1 
 is downloading. Download `status` values seen: downloading, completed, paused, queued, delay, failed,
 warning, downloadClientUnavailable.
 
-## 3. Later loops (not for the agent yet)
+## 3. Loop B: helpers for the pages (tasks B01-B10)
+Same style as loop A: pure functions in `app/services/inputs.py`, `app/services/present.py` and `parse_title` in
+`app/clients/seerr_parse.py`. The pages (`app/web/routes/media.py`, templates) already call them. Titles: Seerr
+`/api/v1/movie/{id}` has `title`, `/api/v1/tv/{id}` has `name`.
+
+## 4. Later loops (not for the agent yet)
 Search and request pages, the "my requests" page with progress bars, English texts. Written by the human
 when the earlier loop is merged.

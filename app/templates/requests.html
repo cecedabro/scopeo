@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+{% include "nav.html" %}
+<h1>Your requests</h1>
+{% if requested %}<p class="ok">Requested. It shows up here as soon as it is approved.</p>{% endif %}
+<p class="muted">{{ summary }}</p>
+<ul class="rows">
+{% for row in rows %}
+  <li>
+    <div class="top"><strong>{{ row.title }}</strong> <span class="badge {{ badge_class(row.label) }}">{{ row.label }}</span></div>
+    {% if row.percent is not none %}
+      <progress max="100" value="{{ row.percent }}"></progress>
+      <div class="muted">{{ bar_text(row.percent, row.eta, row.size) }}</div>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+<p class="muted">Updated {{ now }} UTC. Reload the page to refresh.</p>
+{% endblock %}

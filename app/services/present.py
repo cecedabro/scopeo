@@ -1,0 +1,79 @@
+"""Small display helpers for the pages, pure functions (agent task file: B05-B10)."""
+
+from datetime import UTC, datetime  # noqa: F401  (B05 may use these)
+
+from app.clients.types import Row
+
+
+def relative_time(iso: str | None, now: datetime) -> str | None:
+    """TODO (task B05). Turn an ISO time such as "2026-12-21T20:39:54.000Z" into plain English.
+
+    1. Not a non-empty str, or not parseable -> None. Use datetime.fromisoformat after replacing a
+       trailing "Z" by "+00:00". A time without a zone counts as UTC (replace(tzinfo=UTC)).
+       `now` is a timezone-aware datetime; seconds = (now - then).total_seconds().
+    2. Under 60 seconds, or in the future -> "just now".
+    3. Under 3600 -> f"{minutes} min ago" (whole minutes, rounded down).
+    4. Under 86400 -> f"{hours} h ago".
+    5. Under 172800 -> "yesterday".
+    6. Under 30 days (2592000 seconds) -> f"{days} days ago".
+    7. Otherwise the date as "YYYY-MM-DD" (then.strftime("%Y-%m-%d")).
+    """
+    raise NotImplementedError
+
+
+def badge_class(label: str) -> str:
+    """TODO (task B06). The css class for a request label (one of the labels of request_label()).
+
+    1. "Ready to watch" -> "good".
+    2. "Downloading", "Almost ready", "Partly ready" -> "busy".
+    3. "Declined", "Problem, looking into it" -> "bad".
+    4. Anything else -> "wait".
+    """
+    raise NotImplementedError
+
+
+def result_action(status: str) -> tuple[str, bool]:
+    """TODO (task B07). What the search page shows for one result: (button text, can request).
+
+    1. "pending" -> ("Already requested", False)
+    2. "processing" -> ("On its way", False)
+    3. "partial" -> ("Partly available", False)
+    4. "available" -> ("Ready to watch", False)
+    5. anything else (including "requestable") -> ("Request", True)
+    """
+    raise NotImplementedError
+
+
+def summary_line(rows: list[Row]) -> str:
+    """TODO (task B08). One sentence above the request list.
+
+    1. No rows -> "No requests yet."
+    2. Otherwise f"{n} request" and add "s" unless n == 1.
+    3. If any rows have state "downloading" or "importing" (count busy), append f", {busy} downloading".
+    4. If any rows have label "Ready to watch" (count ready), append f", {ready} ready".
+       Examples: "1 request", "3 requests, 1 downloading, 1 ready".
+    """
+    raise NotImplementedError
+
+
+def bar_text(percent: int | None, eta: str | None, size: str | None) -> str:
+    """TODO (task B09). The text next to a progress bar.
+
+    1. percent is None -> "" (empty string).
+    2. Start with f"{percent}%".
+    3. If size is truthy append f" of {size}".
+    4. If eta is truthy append f", {eta} left".
+       Examples: "42% of 8.1 GB, about 2 h left", "100%", "7% of 1.0 GB".
+    """
+    raise NotImplementedError
+
+
+def page_slice(items: list, page: int, per_page: int) -> tuple[list, bool, bool]:
+    """TODO (task B10). One page of a list: (items on that page, has previous, has next).
+
+    1. A page below 1 counts as 1; a per_page below 1 counts as 1. Pages start at 1.
+    2. start = (page - 1) * per_page; the items are items[start:start + per_page].
+    3. has previous = page > 1; has next = start + per_page < len(items).
+       A page past the end gives an empty list, has previous True, has next False.
+    """
+    raise NotImplementedError

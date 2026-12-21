@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Scopeo</h1>
+<p class="error">{{ message or "The library is not answering right now. Try again in a minute." }}</p>
+<p><a href="/requests">Your requests</a> · <a href="/search">Search</a></p>
+{% endblock %}

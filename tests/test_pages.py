@@ -1,0 +1,203 @@
+"""Search / request / my-requests pages with a fake Seerr (human-owned). They use the agent's helper
+functions, so they only run once the whole of loop B is done (task B10 is the last one)."""
+
+import httpx
+import pytest
+
+from app.clients.seerr import SeerrClient
+from app.main import app
+from app.services import devices
+from app.web.deps import get_seerr
+from tests.helpers import make_invite, redeem_via_http
+
+pytestmark = pytest.mark.task("B10")
+
+SEARCH = {
+    "results": [
+        {
+            "id": 1,
+            "mediaType": "movie",
+            "title": "Dune",
+            "releaseDate": "2021-09-15",
+            "overview": "Sand.",
+            "posterPath": "/a.jpg",
+        },
+        {
+            "id": 2,
+            "mediaType": "movie",
+            "title": "Dune 2",
+            "releaseDate": "2024-02-27",
+            "overview": "More sand.",
+            "mediaInfo": {"status": 5},
+        },
+        {"id": 3, "mediaType": "person", "name": "Someone"},
+    ]
+}
+REQUESTS = {
+    "results": [
+        {
+            "id": 10,
+            "status": 2,
+            "type": "movie",
+            "media": {
+                "tmdbId": 1,
+                "status": 3,
+                "downloadStatus": [
+                    {"size": 1000, "sizeLeft": 250, "status": "downloading", "timeLeft": "01:30:00"}
+                ],
+            },
+        },
+        {"id": 9, "status": 1, "type": "movie", "media": {"tmdbId": 2, "status": 2}},
+    ]
+}
+
+
+def build_seerr(state):
+    def handler(request: httpx.Request) -> httpx.Response:
+        state["calls"].append(
+            (
+                request.method,
+                request.url.path,
+                dict(request.url.params),
+                request.headers.get("cookie"),
+            )
+        )
+        mode = state.get("mode")
+        if mode == "expired":
+            return httpx.Response(401)
+        if mode == "down":
+            return httpx.Response(500)
+        path = request.url.path
+        if path == "/api/v1/search":
+            return httpx.Response(200, json=SEARCH)
+        if path == "/api/v1/request" and request.method == "GET":
+            return httpx.Response(200, json=REQUESTS)
+        if path == "/api/v1/request" and request.method == "POST":
+            if mode == "quota":
+                return httpx.Response(403, json={"message": "quota"})
+            state["posted"] = request.content
+            return httpx.Response(201, json={"id": 11})
+        if path.startswith("/api/v1/movie/"):
+            return httpx.Response(
+                200, json={"title": {"1": "Dune", "2": "Dune 2"}[path.rsplit("/", 1)[1]]}
+            )
+        return httpx.Response(404)
+
+    return SeerrClient("http://seerr.test", transport=httpx.MockTransport(handler))
+
+
+@pytest.fixture
+def signed_in(client, db):
+    state = {"calls": []}
+    app.dependency_overrides[get_seerr] = lambda: build_seerr(state)
+    _, raw = make_invite(db, "dad")
+    assert redeem_via_http(client, raw).status_code == 200
+    from app.models import Device
+
+    device = db.query(Device).one()
+    device.user.seerr_user_id = 7
+    devices.set_seerr_session(db, device, "connect.sid=abc")
+    db.commit()
+    yield client, state
+    app.dependency_overrides.clear()
+
+
+def test_home_goes_to_requests(signed_in):
+    client, _ = signed_in
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/requests"
+
+
+def test_requests_page_shows_titles_progress_and_only_my_requests(signed_in):
+    client, state = signed_in
+    r = client.get("/requests")
+    assert r.status_code == 200
+    body = r.text
+    assert (
+        "Dune" in body
+        and "Downloading" in body
+        and "75%" in body
+        and "Waiting for approval" in body
+    )
+    assert body.index("Dune</strong>") < body.index("Dune 2</strong>")  # downloading first
+    listing = [c for c in state["calls"] if c[1] == "/api/v1/request"][0]
+    assert listing[2]["requestedBy"] == "7"
+    assert listing[3] == "connect.sid=abc"
+
+
+def test_search_page_and_request_button(signed_in):
+    client, _ = signed_in
+    body = client.get("/search", params={"q": "dune"}).text
+    assert "Dune" in body and "(2021)" in body and "Someone" not in body
+    assert body.count('action="/request"') == 1  # Dune 2 is available: no button
+    assert "Ready to watch" in body
+
+
+def test_search_with_short_or_missing_query_does_not_call_seerr(signed_in):
+    client, state = signed_in
+    assert client.get("/search").status_code == 200
+    assert client.get("/search", params={"q": "a"}).status_code == 200
+    assert not [c for c in state["calls"] if c[1] == "/api/v1/search"]
+
+
+def test_search_escapes_the_query(signed_in):
+    client, _ = signed_in
+    body = client.get("/search", params={"q": '"><script>alert(1)</script>'}).text
+    assert "<script>alert(1)</script>" not in body
+
+
+def test_request_posts_to_seerr_and_redirects(signed_in):
+    client, state = signed_in
+    r = client.post(
+        "/request", data={"tmdb_id": "1", "media_type": "movie"}, follow_redirects=False
+    )
+    assert r.status_code == 303 and r.headers["location"] == "/requests?requested=1"
+    assert b'"mediaId":1' in state["posted"].replace(b" ", b"")
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"tmdb_id": "abc", "media_type": "movie"},
+        {"tmdb_id": "1", "media_type": "person"},
+        {"tmdb_id": "-1", "media_type": "movie"},
+        {},
+    ],
+)
+def test_bad_request_form_is_rejected_without_calling_seerr(signed_in, data):
+    client, state = signed_in
+    assert client.post("/request", data=data).status_code == 400
+    assert not [c for c in state["calls"] if c[0] == "POST"]
+
+
+def test_quota_refusal_shows_a_message_and_keeps_the_login(signed_in):
+    client, state = signed_in
+    state["mode"] = "quota"
+    r = client.post("/request", data={"tmdb_id": "1", "media_type": "movie"})
+    assert r.status_code == 403 and "used up" in r.text
+    state["mode"] = None
+    assert client.get("/requests").status_code == 200
+
+
+def test_expired_seerr_session_sends_back_to_login(signed_in):
+    client, state = signed_in
+    state["mode"] = "expired"
+    r = client.get("/requests", follow_redirects=False)
+    assert r.status_code == 303
+    state["mode"] = None
+    assert "Sign in" in client.get("/").text or "password" in client.get("/").text.lower()
+
+
+def test_seerr_down_shows_friendly_error(signed_in):
+    client, state = signed_in
+    state["mode"] = "down"
+    r = client.get("/requests")
+    assert r.status_code == 502 and "try again" in r.text.lower()
+
+
+def test_pages_need_a_device(client):
+    for path in ("/requests", "/search"):
+        r = client.get(path)
+        from app.web.gate import BLANK_BODY
+
+        assert r.status_code == 404 and r.content == BLANK_BODY

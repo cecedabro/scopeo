@@ -27,7 +27,8 @@ def test_login_ok(client, db, seerr):
     _device(client, db)
     r = client.post("/login", data={"password": "correct horse"}, follow_redirects=False)
     assert r.status_code == 303
-    assert "Signed in as" in client.get("/").text
+    home = client.get("/", follow_redirects=False)
+    assert home.status_code == 303 and home.headers["location"] == "/requests"
     device = db.scalar(select(Device))
     assert device.seerr_session and "abc" not in device.seerr_session  # stored encrypted
 

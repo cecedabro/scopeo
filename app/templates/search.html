@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+{% include "nav.html" %}
+<h1>Search</h1>
+<form method="get" action="/search">
+  <label>Movie or series <input type="search" name="q" value="{{ query }}" maxlength="100" autofocus></label>
+  <button type="submit">Search</button>
+</form>
+{% if results is none %}
+  {% if query %}<p class="muted">Type at least two letters.</p>{% endif %}
+{% elif not results %}
+  <p class="muted">Nothing found. Try another spelling.</p>
+{% else %}
+<ul class="rows">
+{% for r in results %}
+  {% set action = result_action(r.status) %}
+  <li>
+    <div class="top"><strong>{{ r.title }}</strong>{% if r.year %} ({{ r.year }}){% endif %} <span class="muted">{{ "Series" if r.media_type == "tv" else "Movie" }}</span></div>
+    <p class="muted">{{ r.overview }}</p>
+    {% if action[1] %}
+    <form method="post" action="/request">
+      <input type="hidden" name="tmdb_id" value="{{ r.tmdb_id }}">
+      <input type="hidden" name="media_type" value="{{ r.media_type }}">
+      <button type="submit">Request</button>
+    </form>
+    {% else %}<span class="badge wait">{{ action[0] }}</span>{% endif %}
+  </li>
+{% endfor %}
+</ul>
+<p>{% if has_prev %}<a href="/search?q={{ qs }}&page={{ page - 1 }}">Previous</a>{% endif %}
+{% if has_next %}<a href="/search?q={{ qs }}&page={{ page + 1 }}">Next</a>{% endif %}</p>
+{% endif %}
+{% endblock %}

@@ -13,6 +13,10 @@ class SeerrAuthFailed(SeerrError):
     """Wrong username or password."""
 
 
+class SeerrForbidden(SeerrError):
+    """Seerr refuses this action for this user (no permission, or the request quota is used up)."""
+
+
 class SeerrSessionExpired(SeerrError):
     """The stored Seerr session is no longer accepted: the user must log in again."""
 
@@ -51,8 +55,10 @@ class SeerrClient:
                 r = c.request(method, path, headers={"Cookie": cookie}, **kw)
         except httpx.HTTPError as exc:
             raise SeerrError("Seerr is not reachable") from exc
-        if r.status_code in (401, 403):
+        if r.status_code == 401:
             raise SeerrSessionExpired
+        if r.status_code == 403:
+            raise SeerrForbidden("Seerr refused")
         if r.status_code >= 400:
             raise SeerrError(f"Seerr answered {r.status_code}")
         return r.json() if r.content else {}
@@ -62,3 +68,16 @@ class SeerrClient:
 
     def post(self, path: str, cookie: str, **kw):
         return self.request("POST", path, cookie, **kw)
+
+    def search(self, cookie: str, query: str) -> dict:
+        return self.get("/api/v1/search", cookie, params={"query": query, "page": 1})
+
+    def my_requests(self, cookie: str, seerr_user_id: int | None) -> dict:
+        params = {"take": 30, "sort": "added"}
+        if seerr_user_id is not None:
+            params["requestedBy"] = seerr_user_id
+        return self.get("/api/v1/request", cookie, params=params)
+
+    def media_details(self, cookie: str, tmdb_id: int, media_type: str) -> dict:
+        kind = "movie" if media_type == "movie" else "tv"
+        return self.get(f"/api/v1/{kind}/{tmdb_id}", cookie)

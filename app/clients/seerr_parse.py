@@ -78,3 +78,12 @@ def request_body(tmdb_id: int, media_type: str) -> dict:
         return {"mediaType": "tv", "mediaId": tmdb_id, "seasons": "all"}
     else:
         raise ValueError(f"Unsupported media type: {media_type}")
+
+
+def parse_title(raw: dict, media_type: str) -> str | None:
+    """TODO (task B04). The title from Seerr's `/api/v1/movie/{id}` or `/api/v1/tv/{id}` answer.
+
+    1. For media_type "movie" read raw["title"]; for anything else read raw["name"] (use .get).
+    2. Not a str -> None. Strip spaces; empty after stripping -> None. Otherwise the stripped text.
+    """
+    raise NotImplementedError

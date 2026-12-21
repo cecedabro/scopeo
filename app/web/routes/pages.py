@@ -24,7 +24,7 @@ def _page(request: Request, name: str, status: int = 200, **ctx):
 def home(request: Request, device: Device = Depends(require_device)):
     if devices.seerr_cookie(device) is None:
         return _page(request, "login.html", username=device.user.username, error=None)
-    return _page(request, "home.html", username=device.user.username)
+    return RedirectResponse("/requests", status_code=303)
 
 
 @router.post("/login")

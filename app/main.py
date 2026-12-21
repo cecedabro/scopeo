@@ -12,7 +12,7 @@ from app.web import gate
 from app.web.deps import NoDevice
 from app.web.responses import APP_DIR
 from app.web.routes import gate as gate_routes
-from app.web.routes import pages
+from app.web.routes import media, pages
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
 settings = get_settings()
@@ -21,6 +21,7 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(gate_routes.router)
 app.include_router(pages.router)
+app.include_router(media.router)
 
 OPEN_PATHS = {("POST", "/_r"), ("GET", "/healthz")}
 

@@ -1,6 +1,6 @@
-# PLAN: Scopeo loop A, the pure helpers
+# PLAN: Scopeo loop B, helpers for the search and request pages
 
-Spec: SPEC.md section 1-2. Each task fills in functions of one file, as their docstrings say.
+Spec: SPEC.md section 1-3. Each task fills in functions of one file, as their docstrings say.
 
 Rules for every task:
 - Non-interactive: nobody reads questions. Make the edit, run the accept command, fix what fails, stop.
@@ -10,23 +10,23 @@ Rules for every task:
 - Do not touch tests, SPEC.md, AGENTS.md, Makefile, pyproject.toml, `docs/`, `migrations/`, or anything in `.agent-protected`.
 - Never run a formatter on the whole repo. Format only your own file.
 
-- [x] A01: In app/clients/seerr_parse.py fill in `parse_search` as its docstring says
-  accept: make task K="a01"
-- [x] A02: In app/clients/seerr_parse.py fill in `parse_request` as its docstring says
-  accept: make task K="a02"
-- [x] A03: In app/clients/seerr_parse.py fill in `request_body` as its docstring says
-  accept: make task K="a03"
-- [x] A04: In app/services/progress.py fill in `percent` as its docstring says
-  accept: make task K="a04"
-- [x] A05: In app/services/progress.py fill in `download_state` as its docstring says
-  accept: make task K="a05"
-- [x] A06: In app/services/progress.py fill in `pick_download` as its docstring says
-  accept: make task K="a06"
-- [x] A07: In app/services/progress.py fill in `eta_text` as its docstring says
-  accept: make task K="a07"
-- [x] A08: In app/services/progress.py fill in `human_size` as its docstring says
-  accept: make task K="a08"
-- [x] A09: In app/services/labels.py fill in `request_label` as its docstring says
-  accept: make task K="a09"
-- [x] A10: In app/services/labels.py fill in `merge_rows` as its docstring says (uses the functions of A04-A09)
-  accept: make task K="a10"
+- [ ] B01: In app/services/inputs.py fill in `clean_query` as its docstring says
+  accept: make task K="b01"
+- [ ] B02: In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says
+  accept: make task K="b02"
+- [ ] B03: In app/services/inputs.py fill in `parse_media_type` as its docstring says
+  accept: make task K="b03"
+- [ ] B04: In app/clients/seerr_parse.py fill in `parse_title` as its docstring says
+  accept: make task K="b04"
+- [ ] B05: In app/services/present.py fill in `relative_time` as its docstring says
+  accept: make task K="b05"
+- [ ] B06: In app/services/present.py fill in `badge_class` as its docstring says
+  accept: make task K="b06"
+- [ ] B07: In app/services/present.py fill in `result_action` as its docstring says
+  accept: make task K="b07"
+- [ ] B08: In app/services/present.py fill in `summary_line` as its docstring says
+  accept: make task K="b08"
+- [ ] B09: In app/services/present.py fill in `bar_text` as its docstring says
+  accept: make task K="b09"
+- [ ] B10: In app/services/present.py fill in `page_slice` as its docstring says (the last one: it also switches on the page tests, run `make check` fully)
+  accept: make task K="b10"
