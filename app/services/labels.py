@@ -24,7 +24,25 @@ def request_label(request_status: int, media_status: int, state: str | None) -> 
     9. media_status == 3 -> "Searching for a source"
     10. otherwise -> "Requested"
     """
-    raise NotImplementedError
+    if media_status == 5:
+        return "Ready to watch"
+    if request_status == 3:
+        return "Declined"
+    if request_status == 1:
+        return "Waiting for approval"
+    if state == "downloading":
+        return "Downloading"
+    if state == "importing":
+        return "Almost ready"
+    if state == "problem":
+        return "Problem, looking into it"
+    if state == "waiting":
+        return "Waiting to start"
+    if media_status == 4:
+        return "Partly ready"
+    if media_status == 3:
+        return "Searching for a source"
+    return "Requested"
 
 
 def merge_rows(requests: list[MyRequest], titles: dict[int, str]) -> list[Row]:

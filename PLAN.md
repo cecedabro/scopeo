@@ -26,7 +26,7 @@ Rules for every task:
   accept: make task K="a07"
 - [x] A08: In app/services/progress.py fill in `human_size` as its docstring says
   accept: make task K="a08"
-- [ ] A09: In app/services/labels.py fill in `request_label` as its docstring says
+- [x] A09: In app/services/labels.py fill in `request_label` as its docstring says
   accept: make task K="a09"
 - [ ] A10: In app/services/labels.py fill in `merge_rows` as its docstring says (uses the functions of A04-A09)
   accept: make task K="a10"
