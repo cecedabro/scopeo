@@ -18,7 +18,7 @@ Rules for every task:
   accept: make task K="d03"
 - [x] D04: In app/services/texts.py fill in `ui_text` as its docstring says
   accept: make task K="d04"
-- [ ] D05: In app/services/texts.py fill in `translate_eta` as its docstring says
+- [x] D05: In app/services/texts.py fill in `translate_eta` as its docstring says
   accept: make task K="d05"
 - [ ] D06: In app/services/texts.py fill in `translate_relative` as its docstring says
   accept: make task K="d06"

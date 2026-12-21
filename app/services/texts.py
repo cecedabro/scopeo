@@ -148,14 +148,24 @@ def ui_text(key: str, lang: str) -> str:
 
 
 def translate_eta(eta: str | None, lang: str) -> str | None:
-    """TODO (task D05). The text of eta_text() in Dutch when lang == "nl"; None stays None.
+    """Translate eta text to Dutch when lang == "nl"; None stays None.
 
     1. "less than a minute" -> "minder dan een minuut"; "more than a day" -> "meer dan een dag".
     2. A text starting with "about " -> "ongeveer " + the rest, where every " h" becomes " u"
        ("about 2 h 5 min" -> "ongeveer 2 u 5 min", "about 5 min" -> "ongeveer 5 min").
     3. Anything else, or lang not "nl": unchanged.
     """
-    raise NotImplementedError
+    if lang != "nl" or eta is None:
+        return eta
+
+    if eta == "less than a minute":
+        return "minder dan een minuut"
+    if eta == "more than a day":
+        return "meer dan een dag"
+    if eta.startswith("about "):
+        return "ongeveer " + eta[6:].replace(" h", " u")
+
+    return eta
 
 
 def translate_relative(text: str | None, lang: str) -> str | None:
