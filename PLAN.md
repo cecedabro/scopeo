@@ -22,7 +22,7 @@ Rules for every task:
   accept: make task K="a05"
 - [x] A06: In app/services/progress.py fill in `pick_download` as its docstring says
   accept: make task K="a06"
-- [ ] A07: In app/services/progress.py fill in `eta_text` as its docstring says
+- [x] A07: In app/services/progress.py fill in `eta_text` as its docstring says
   accept: make task K="a07"
 - [ ] A08: In app/services/progress.py fill in `human_size` as its docstring says
   accept: make task K="a08"

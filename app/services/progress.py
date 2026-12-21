@@ -52,7 +52,7 @@ def pick_download(entries: list[dict]) -> dict | None:
 
 
 def eta_text(time_left: str | None) -> str | None:
-    """TODO (task A07). Turn Seerr's "HH:MM:SS" into plain English, or None.
+    """Turn Seerr's "HH:MM:SS" into plain English, or None.
 
     1. None, "" or anything that is not three digit groups split by ":" -> None.
     2. hours >= 24 -> "more than a day".
@@ -60,7 +60,21 @@ def eta_text(time_left: str | None) -> str | None:
     4. hours == 0 -> "about {minutes} min".
     5. minutes == 0 -> "about {hours} h"; otherwise "about {hours} h {minutes} min".
     """
-    raise NotImplementedError
+    if not time_left or not isinstance(time_left, str):
+        return None
+    parts = time_left.split(":")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        return None
+    hours, minutes = int(parts[0]), int(parts[1])
+    if hours >= 24:
+        return "more than a day"
+    if hours == 0 and minutes == 0:
+        return "less than a minute"
+    if hours == 0:
+        return f"about {minutes} min"
+    if minutes == 0:
+        return f"about {hours} h"
+    return f"about {hours} h {minutes} min"
 
 
 def human_size(n: int) -> str:
