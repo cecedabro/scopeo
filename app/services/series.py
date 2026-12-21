@@ -1,0 +1,42 @@
+"""Several downloads for one request, for example the episodes of a series, pure functions
+(agent task file: C01-C03). An "entry" is one item of Seerr's `media.downloadStatus`."""
+
+from app.services.progress import download_state  # noqa: F401  (C02 and C03 use it)
+
+
+def time_to_seconds(time_left: str | None) -> int | None:
+    """TODO (task C01). Seerr's "HH:MM:SS" as seconds.
+
+    1. Not a str -> None.
+    2. Split on ":"; there must be exactly three parts and each part must be non-empty and made only
+       of the ASCII digits 0-9 (no signs, no spaces), else None.
+    3. Return hours * 3600 + minutes * 60 + seconds (hours may be more than 24, minutes and seconds
+       are not range checked).
+    """
+    raise NotImplementedError
+
+
+def combine_downloads(entries: list[dict]) -> dict | None:
+    """TODO (task C02). Fold the downloads of one request into one entry, to show one progress bar.
+
+    1. No entries -> None.
+    2. size = the sum of entry.get("size") or 0; sizeLeft = the sum of entry.get("sizeLeft") or 0.
+    3. status: if any entry has download_state "downloading" -> "downloading"; else if any has
+       "problem" -> "failed"; else if all have "importing" -> "completed"; else "paused".
+    4. timeLeft: the entry["timeLeft"] string with the largest time_to_seconds (ignore entries where
+       that is None); None when there is none.
+    5. Return {"size": ..., "sizeLeft": ..., "status": ..., "timeLeft": ...} with exactly these keys.
+    """
+    raise NotImplementedError
+
+
+def download_note(entries: list[dict]) -> str | None:
+    """TODO (task C03). A short text about how many downloads a request has.
+
+    1. Fewer than 2 entries -> None.
+    2. Count the entries per download_state: "downloading", "importing", "waiting", "problem".
+    3. Text: f"{len(entries)} downloads: " followed by the non-zero counts joined with ", ", each as
+       f"{count} {state}" in the order downloading, importing, waiting, problem.
+       Example: "4 downloads: 2 downloading, 1 importing, 1 waiting".
+    """
+    raise NotImplementedError
