@@ -12,7 +12,7 @@ Rules for every task:
 
 - [x] C01: In app/services/series.py fill in `time_to_seconds` as its docstring says
   accept: make task K="c01"
-- [ ] C02: In app/services/series.py fill in `combine_downloads` as its docstring says
+- [x] C02: In app/services/series.py fill in `combine_downloads` as its docstring says
   accept: make task K="c02"
 - [ ] C03: In app/services/series.py fill in `download_note` as its docstring says
   accept: make task K="c03"

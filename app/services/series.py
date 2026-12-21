@@ -26,17 +26,37 @@ def time_to_seconds(time_left: str | None) -> int | None:
 
 
 def combine_downloads(entries: list[dict]) -> dict | None:
-    """TODO (task C02). Fold the downloads of one request into one entry, to show one progress bar.
+    """Fold the downloads of one request into one entry, to show one progress bar.
 
     1. No entries -> None.
     2. size = the sum of entry.get("size") or 0; sizeLeft = the sum of entry.get("sizeLeft") or 0.
     3. status: if any entry has download_state "downloading" -> "downloading"; else if any has
-       "problem" -> "failed"; else if all have "importing" -> "completed"; else "paused".
+        "problem" -> "failed"; else if all have "importing" -> "completed"; else "paused".
     4. timeLeft: the entry["timeLeft"] string with the largest time_to_seconds (ignore entries where
-       that is None); None when there is none.
+        that is None); None when there is none.
     5. Return {"size": ..., "sizeLeft": ..., "status": ..., "timeLeft": ...} with exactly these keys.
     """
-    raise NotImplementedError
+    if not entries:
+        return None
+
+    size = sum(e.get("size") or 0 for e in entries)
+    size_left = sum(e.get("sizeLeft") or 0 for e in entries)
+
+    states = [download_state(e) for e in entries]
+    if "downloading" in states:
+        status = "downloading"
+    elif "problem" in states:
+        status = "failed"
+    elif all(s == "importing" for s in states):
+        status = "completed"
+    else:
+        status = "paused"
+
+    valid = [(e.get("timeLeft"), time_to_seconds(e.get("timeLeft"))) for e in entries]
+    valid = [(tl, secs) for tl, secs in valid if secs is not None]
+    time_left = max(valid, key=lambda x: x[1])[0] if valid else None
+
+    return {"size": size, "sizeLeft": size_left, "status": status, "timeLeft": time_left}
 
 
 def download_note(entries: list[dict]) -> str | None:
