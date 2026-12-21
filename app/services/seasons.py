@@ -9,7 +9,24 @@ def parse_seasons(raw: list[str]) -> list[int] | None:
        each character; not str.isdigit) with a value of at least 1. Any bad item -> None for the whole list.
     3. Return the numbers as a sorted list without duplicates.
     """
-    raise NotImplementedError
+    if not isinstance(raw, list):
+        return None
+    if not raw or len(raw) > 50:
+        return None
+    result = []
+    for item in raw:
+        if not isinstance(item, str):
+            return None
+        s = item.strip()
+        if len(s) not in (1, 2):
+            return None
+        if not all(c in "0123456789" for c in s):
+            return None
+        n = int(s)
+        if n < 1:
+            return None
+        result.append(n)
+    return sorted(set(result))
 
 
 def season_text(seasons: list[int]) -> str:
