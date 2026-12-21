@@ -7,7 +7,7 @@ LANGS = ("en", "nl")
 
 
 def pick_language(accept_language: str | None, supported: tuple[str, ...] = LANGS) -> str:
-    """TODO (task D01). The page language from an Accept-Language header such as "nl-BE,nl;q=0.9,en;q=0.8".
+    """The page language from an Accept-Language header such as "nl-BE,nl;q=0.9,en;q=0.8".
 
     1. None or "" -> "en".
     2. Split on ",". For each item: the tag is the part before ";", lower-cased, and only the part
@@ -16,7 +16,42 @@ def pick_language(accept_language: str | None, supported: tuple[str, ...] = LANG
     3. Only tags in `supported` count, and only with q > 0. Return the tag with the highest q; on a tie
        the first one wins. Nothing usable (for example "fr,de" or "*") -> "en".
     """
-    raise NotImplementedError
+    if not accept_language:
+        return "en"
+
+    candidates: list[tuple[float, int, str]] = []
+
+    for idx, item in enumerate(accept_language.split(",")):
+        # tag part: before ";"
+        part = item.split(";")[0].strip()
+        # lower-case
+        tag = part.lower()
+        # only before first "-"
+        if "-" in tag:
+            tag = tag.split("-")[0]
+
+        # parse q
+        q = 1.0
+        q_str = ""
+        for seg in item.split(";")[1:]:
+            seg = seg.strip()
+            if seg.lower().startswith("q="):
+                q_str = seg[2:].strip()
+                break
+        if q_str:
+            try:
+                q = float(q_str)
+            except ValueError:
+                q = 0.0
+
+        if q > 0 and tag in supported:
+            candidates.append((-q, idx, tag))
+
+    if not candidates:
+        return "en"
+
+    candidates.sort()
+    return candidates[0][2]
 
 
 def translate_label(label: str, lang: str) -> str:

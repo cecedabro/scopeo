@@ -10,7 +10,7 @@ Rules for every task:
 - Do not touch tests, SPEC.md, AGENTS.md, Makefile, pyproject.toml, `docs/`, `migrations/`, or anything in `.agent-protected`.
 - Never run a formatter on the whole repo. Format only your own file.
 
-- [ ] D01: In app/services/texts.py fill in `pick_language` as its docstring says
+- [x] D01: In app/services/texts.py fill in `pick_language` as its docstring says
   accept: make task K="d01"
 - [ ] D02: In app/services/texts.py fill in `translate_label` as its docstring says
   accept: make task K="d02"
