@@ -28,5 +28,5 @@ Rules for every task:
   accept: make task K="a08"
 - [x] A09: In app/services/labels.py fill in `request_label` as its docstring says
   accept: make task K="a09"
-- [ ] A10: In app/services/labels.py fill in `merge_rows` as its docstring says (uses the functions of A04-A09)
+- [x] A10: In app/services/labels.py fill in `merge_rows` as its docstring says (uses the functions of A04-A09)
   accept: make task K="a10"

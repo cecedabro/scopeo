@@ -57,4 +57,24 @@ def merge_rows(requests: list[MyRequest], titles: dict[int, str]) -> list[Row]:
     5. Final order: rows whose state is "downloading" or "importing" first, all other rows after them;
        inside each group keep the newest-first order of step 1 (a stable sort).
     """
-    raise NotImplementedError
+    sorted_reqs = sorted(requests, key=lambda r: r.request_id, reverse=True)
+
+    rows = []
+    for req in sorted_reqs:
+        entry = pick_download(list(req.downloads))
+        state = download_state(entry) if entry else None
+        title = titles.get(req.tmdb_id, "Unknown title")
+        label = request_label(req.request_status, req.media_status, state)
+
+        if entry is not None:
+            p = percent(entry.get("size", 0), entry.get("sizeLeft", 0))
+            e = eta_text(entry.get("timeLeft"))
+            s = human_size(entry["size"]) if entry.get("size") else None
+        else:
+            p = e = s = None
+
+        rows.append(Row(title, req.media_type, label, state, p, e, s))
+
+    active = [r for r in rows if r.state in ("downloading", "importing")]
+    inactive = [r for r in rows if r.state not in ("downloading", "importing")]
+    return active + inactive
