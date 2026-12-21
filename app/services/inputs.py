@@ -28,7 +28,7 @@ def clean_query(raw: str | None) -> str | None:
 
 
 def parse_tmdb_id(raw: str | None) -> int | None:
-    """TODO (task B02). A TMDB id from a form field.
+    """A TMDB id from a form field.
 
     1. Not a str -> None. Strip spaces from both ends first.
     2. Only the ASCII digits 0-9 are allowed (not "-1", "1.5", "１２", "1e3", "" or "0x10").
@@ -36,7 +36,19 @@ def parse_tmdb_id(raw: str | None) -> int | None:
     3. More than 7 characters -> None.
     4. The number must be between 1 and 9999999 inclusive, else None. Return it as int.
     """
-    raise NotImplementedError
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    if len(text) > 7:
+        return None
+    if not all(c in "0123456789" for c in text):
+        return None
+    n = int(text)
+    if n < 1 or n > 9999999:
+        return None
+    return n
 
 
 def parse_media_type(raw: str | None) -> str | None:

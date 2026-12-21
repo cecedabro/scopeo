@@ -12,7 +12,7 @@ Rules for every task:
 
 - [x] B01: In app/services/inputs.py fill in `clean_query` as its docstring says
   accept: make task K="b01"
-- [ ] B02: In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says
+- [x] B02: In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says
   accept: make task K="b02"
 - [ ] B03: In app/services/inputs.py fill in `parse_media_type` as its docstring says
   accept: make task K="b03"
