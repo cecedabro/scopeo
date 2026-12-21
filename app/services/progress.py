@@ -78,10 +78,17 @@ def eta_text(time_left: str | None) -> str | None:
 
 
 def human_size(n: int) -> str:
-    """TODO (task A08). Bytes as text with 1024-based units.
+    """Bytes as text with 1024-based units.
 
     1. n < 1024 -> f"{n} B".
     2. Otherwise divide by 1024 repeatedly through KB, MB, GB, TB and stop at the first unit where the
        value is below 1024 (TB has no limit). Format with one decimal: "1.5 KB", "8.1 GB".
     """
-    raise NotImplementedError
+    if n < 1024:
+        return f"{n} B"
+    units = ["KB", "MB", "GB", "TB"]
+    value = n
+    for unit in units:
+        value = value / 1024
+        if value < 1024 or unit == "TB":
+            return f"{value:.1f} {unit}"
