@@ -103,27 +103,48 @@ def translate_action(text: str, lang: str) -> str:
 
 
 def ui_text(key: str, lang: str) -> str:
-    """TODO (task D04). A fixed page text by key: English, or Dutch when lang == "nl".
+    """Return a fixed page text by key: English, or Dutch when lang == "nl".
 
-    Keep the table in a module-level dict `_UI` with (English, Dutch) pairs. An unknown key returns the key.
-    your_requests: "Your requests" / "Jouw aanvragen"
-    search: "Search" / "Zoeken"
-    sign_out: "Sign out" / "Uitloggen"
-    sign_in: "Sign in" / "Inloggen"
-    password: "Password" / "Wachtwoord"
-    requested_ok: "Requested. It shows up here as soon as it is approved." / "Aangevraagd. Het verschijnt hier zodra het is goedgekeurd."
-    nothing_found: "Nothing found. Try another spelling." / "Niets gevonden. Probeer een andere spelling."
-    type_two: "Type at least two letters." / "Typ minstens twee letters."
-    movie: "Movie" / "Film"
-    series: "Series" / "Serie"
-    previous: "Previous" / "Vorige"
-    next: "Next" / "Volgende"
-    request: "Request" / "Aanvragen"
-    reload: "Reload the page to refresh." / "Laad de pagina opnieuw om te verversen."
-    try_again: "The library is not answering right now. Try again in a minute." / "De bibliotheek antwoordt nu niet. Probeer het over een minuut opnieuw."
-    search_label: "Movie or series" / "Film of serie"
+    Look up the key in the module-level dict `_UI` which holds (English, Dutch) pairs.
+    An unknown key returns the key unchanged.
     """
-    raise NotImplementedError
+    _UI = {
+        "your_requests": ("Your requests", "Jouw aanvragen"),
+        "search": ("Search", "Zoeken"),
+        "sign_out": ("Sign out", "Uitloggen"),
+        "sign_in": ("Sign in", "Inloggen"),
+        "password": ("Password", "Wachtwoord"),
+        "requested_ok": (
+            "Requested. It shows up here as soon as it is approved.",
+            "Aangevraagd. Het verschijnt hier zodra het is goedgekeurd.",
+        ),
+        "nothing_found": (
+            "Nothing found. Try another spelling.",
+            "Niets gevonden. Probeer een andere spelling.",
+        ),
+        "type_two": (
+            "Type at least two letters.",
+            "Typ minstens twee letters.",
+        ),
+        "movie": ("Movie", "Film"),
+        "series": ("Series", "Serie"),
+        "previous": ("Previous", "Vorige"),
+        "next": ("Next", "Volgende"),
+        "request": ("Request", "Aanvragen"),
+        "reload": (
+            "Reload the page to refresh.",
+            "Laad de pagina opnieuw om te verversen.",
+        ),
+        "try_again": (
+            "The library is not answering right now. Try again in a minute.",
+            "De bibliotheek antwoordt nu niet. Probeer het over een minuut opnieuw.",
+        ),
+        "search_label": ("Movie or series", "Film of serie"),
+    }
+    pair = _UI.get(key)
+    if pair is None:
+        return key
+    return pair[1] if lang == "nl" else pair[0]
 
 
 def translate_eta(eta: str | None, lang: str) -> str | None:
