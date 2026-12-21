@@ -1,4 +1,4 @@
-FROM python:3.13.16-slim-trixie
+FROM python:3.12-slim-bookworm
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
 # DATABASE_URL, SECRET_KEY and BASE_URL must be set when the container runs (the Deployment in the homelab repo).
