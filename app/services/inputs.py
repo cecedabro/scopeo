@@ -4,7 +4,7 @@ import unicodedata  # noqa: F401  (B01 may use it)
 
 
 def clean_query(raw: str | None) -> str | None:
-    """TODO (task B01). Tidy a search text typed into the search box.
+    """Clean a search query.
 
     1. Not a str (None, number) -> None.
     2. Replace every control character (unicodedata.category starts with "C", for example newline,
@@ -13,7 +13,18 @@ def clean_query(raw: str | None) -> str | None:
     4. Keep at most the first 100 characters, then strip again.
     5. Fewer than 2 characters left -> None, else the text.
     """
-    raise NotImplementedError
+    if not isinstance(raw, str):
+        return None
+    text = "".join(" " if unicodedata.category(ch).startswith("C") else ch for ch in raw)
+    import re
+
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) < 2:
+        return None
+    text = text[:100].strip()
+    if len(text) < 2:
+        return None
+    return text
 
 
 def parse_tmdb_id(raw: str | None) -> int | None:

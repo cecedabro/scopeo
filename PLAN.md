@@ -10,7 +10,7 @@ Rules for every task:
 - Do not touch tests, SPEC.md, AGENTS.md, Makefile, pyproject.toml, `docs/`, `migrations/`, or anything in `.agent-protected`.
 - Never run a formatter on the whole repo. Format only your own file.
 
-- [ ] B01: In app/services/inputs.py fill in `clean_query` as its docstring says
+- [x] B01: In app/services/inputs.py fill in `clean_query` as its docstring says
   accept: make task K="b01"
 - [ ] B02: In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says
   accept: make task K="b02"
