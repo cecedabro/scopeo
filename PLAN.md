@@ -10,23 +10,23 @@ Rules for every task:
 - Do not touch tests, SPEC.md, AGENTS.md, Makefile, pyproject.toml, `docs/`, `migrations/`, or anything in `.agent-protected`.
 - Never run a formatter on the whole repo. Format only your own file.
 
-- [ ] B01: In app/services/inputs.py fill in `clean_query` as its docstring says
+- [x] B01: In app/services/inputs.py fill in `clean_query` as its docstring says
   accept: make task K="b01"
-- [ ] B02: In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says
+- [x] B02: In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says
   accept: make task K="b02"
-- [ ] B03: In app/services/inputs.py fill in `parse_media_type` as its docstring says
+- [x] B03: In app/services/inputs.py fill in `parse_media_type` as its docstring says
   accept: make task K="b03"
-- [ ] B04: In app/clients/seerr_parse.py fill in `parse_title` as its docstring says
+- [x] B04: In app/clients/seerr_parse.py fill in `parse_title` as its docstring says
   accept: make task K="b04"
-- [ ] B05: In app/services/present.py fill in `relative_time` as its docstring says
+- [x] B05: In app/services/present.py fill in `relative_time` as its docstring says
   accept: make task K="b05"
-- [ ] B06: In app/services/present.py fill in `badge_class` as its docstring says
+- [x] B06: In app/services/present.py fill in `badge_class` as its docstring says
   accept: make task K="b06"
-- [ ] B07: In app/services/present.py fill in `result_action` as its docstring says
+- [x] B07: In app/services/present.py fill in `result_action` as its docstring says
   accept: make task K="b07"
-- [ ] B08: In app/services/present.py fill in `summary_line` as its docstring says
+- [x] B08: In app/services/present.py fill in `summary_line` as its docstring says
   accept: make task K="b08"
-- [ ] B09: In app/services/present.py fill in `bar_text` as its docstring says
+- [x] B09: In app/services/present.py fill in `bar_text` as its docstring says
   accept: make task K="b09"
-- [ ] B10: In app/services/present.py fill in `page_slice` as its docstring says (the last one: it also switches on the page tests, run `make check` fully)
+- [x] B10: In app/services/present.py fill in `page_slice` as its docstring says (the last one: it also switches on the page tests, run `make check` fully)
   accept: make task K="b10"
