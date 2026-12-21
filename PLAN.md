@@ -22,7 +22,7 @@ Rules for every task:
   accept: make task K="d05"
 - [x] D06: In app/services/texts.py fill in `translate_relative` as its docstring says
   accept: make task K="d06"
-- [ ] D07: In app/services/texts.py fill in `translate_summary` as its docstring says
+- [x] D07: In app/services/texts.py fill in `translate_summary` as its docstring says
   accept: make task K="d07"
 - [ ] D08: In app/services/seasons.py fill in `parse_seasons` as its docstring says
   accept: make task K="d08"

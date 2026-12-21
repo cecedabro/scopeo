@@ -199,13 +199,33 @@ def translate_relative(text: str | None, lang: str) -> str | None:
 
 
 def translate_summary(text: str, lang: str) -> str:
-    """TODO (task D07). The text of summary_line() in Dutch when lang == "nl", otherwise unchanged.
+    """The text of summary_line() in Dutch when lang == "nl", otherwise unchanged.
 
     1. "No requests yet." -> "Nog geen aanvragen."
     2. "{n} request" / "{n} requests" optionally followed by ", {k} downloading" and then optionally
-       ", {k} ready" -> "{n} aanvraag" (n == 1) or "{n} aanvragen", then ", {k} bezig met downloaden"
-       and ", {k} klaar". Example: "3 requests, 1 downloading, 1 ready" ->
-       "3 aanvragen, 1 bezig met downloaden, 1 klaar".
+        ", {k} ready" -> "{n} aanvraag" (n == 1) or "{n} aanvragen", then ", {k} bezig met downloaden"
+        and ", {k} klaar". Example: "3 requests, 1 downloading, 1 ready" ->
+        "3 aanvragen, 1 bezig met downloaden, 1 klaar".
     3. Anything that does not fit: unchanged.
     """
-    raise NotImplementedError
+    if lang != "nl":
+        return text
+
+    _SUMMARIES = {
+        "No requests yet.": "Nog geen aanvragen.",
+    }
+    if text in _SUMMARIES:
+        return _SUMMARIES[text]
+
+    m = re.fullmatch(r"(\d+) requests?(?:, (\d+) downloading)?(?:, (\d+) ready)?", text)
+    if not m:
+        return text
+
+    n, k_down, k_ready = m.group(1), m.group(2), m.group(3)
+    word = "aanvraag" if n == "1" else "aanvragen"
+    result = f"{n} {word}"
+    if k_down:
+        result += f", {k_down} bezig met downloaden"
+    if k_ready:
+        result += f", {k_ready} klaar"
+    return result
