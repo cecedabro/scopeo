@@ -38,9 +38,16 @@ def filter_results(
 
 
 def dedupe_results(results: list[SearchResult]) -> list[SearchResult]:
-    """TODO (task D15). Remove repeats: results with the same (media_type, tmdb_id) count as one.
+    """Remove repeats: results with the same (media_type, tmdb_id) count as one.
     Keep the first of each, in the original order."""
-    raise NotImplementedError
+    seen: set[tuple[str, int]] = set()
+    out: list[SearchResult] = []
+    for r in results:
+        key = (r.media_type, r.tmdb_id)
+        if key not in seen:
+            seen.add(key)
+            out.append(r)
+    return out
 
 
 def invite_stats(states: list[str]) -> str:
