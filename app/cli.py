@@ -5,13 +5,14 @@ public hostname)."""
 import argparse
 import sys
 import time
+from datetime import UTC, datetime
 
 from sqlalchemy import select, text
 
 from app.config import get_settings
 from app.db import SessionLocal, engine
 from app.models import AuditEvent, Device, Invite, User
-from app.services import devices, invites
+from app.services import cliformat, devices, filters, invites, present
 from app.services.errors import UserError
 
 
@@ -37,25 +38,41 @@ def cmd_invite_create(args) -> int:
         except UserError as exc:
             print(exc, file=sys.stderr)
             return 1
-    print(
-        f"Invite #{invite.id} for {invite.username}, valid until {invite.expires_at:%Y-%m-%d %H:%M} UTC, "
-        "single use. Send this link; it is shown only once:"
-    )
-    print(invites.link(settings, raw))
+    hours = args.hours or settings.invite_hours
+    link = invites.link(settings, raw)
+    print(f"Invite #{invite.id} for {invite.username}, single use. The link is shown only once.")
+    print("Message to send:\n")
+    print(cliformat.invite_message(invite.username, link, hours))
+    print("\nLink:")
+    print(link)
     return 0
 
 
+def _invite_state(invite: Invite, now: datetime) -> str:
+    if invite.revoked_at:
+        return "revoked"
+    if invite.used_at:
+        return "used"
+    return "expired" if invite.expires_at <= now else "open"
+
+
 def cmd_invite_list(_args) -> int:
+    now = datetime.now(UTC)
+    rows = []
     with SessionLocal() as db:
         for i in db.scalars(select(Invite).order_by(Invite.id.desc()).limit(30)):
-            state = (
-                "revoked"
-                if i.revoked_at
-                else "used"
-                if i.used_at
-                else f"open until {i.expires_at:%Y-%m-%d %H:%M}"
-            )
-            print(f"#{i.id:<4} {i.username:<20} {state}")
+            state = _invite_state(i, now)
+            if state == "open":
+                state = f"open, expires {cliformat.expires_text(i.expires_at, now)}"
+            rows.append([f"#{i.id}", i.username, state])
+    print(cliformat.format_table(["ID", "USER", "STATE"], rows))
+    return 0
+
+
+def cmd_stats(_args) -> int:
+    now = datetime.now(UTC)
+    with SessionLocal() as db:
+        print(filters.invite_stats([_invite_state(i, now) for i in db.scalars(select(Invite))]))
     return 0
 
 
@@ -71,13 +88,15 @@ def cmd_device_list(args) -> int:
         q = select(Device, User).join(User).order_by(Device.id.desc())
         if args.username:
             q = q.where(User.username.ilike(args.username))
+        now = datetime.now(UTC)
+        rows = []
         for d, u in db.execute(q.limit(50)):
             state = (
                 "revoked" if d.revoked_at else ("signed in" if d.seerr_session else "no login yet")
             )
-            print(
-                f"#{d.id:<4} {u.username:<20} {state:<14} last seen {d.last_seen_at:%Y-%m-%d %H:%M}  {d.label[:50]}"
-            )
+            seen = present.relative_time(d.last_seen_at.isoformat(), now) or "-"
+            rows.append([f"#{d.id}", u.username, state, seen, cliformat.short_label(d.label, 50)])
+    print(cliformat.format_table(["ID", "USER", "STATE", "LAST SEEN", "DEVICE"], rows))
     return 0
 
 
@@ -90,10 +109,16 @@ def cmd_device_revoke(args) -> int:
 
 def cmd_user_list(_args) -> int:
     with SessionLocal() as db:
-        for u in db.scalars(select(User).order_by(User.id)):
-            print(
-                f"#{u.id:<4} {u.username:<20} {'admin ' if u.is_admin else ''}{'' if u.is_active else 'DISABLED'}"
-            )
+        rows = [
+            [
+                f"#{u.id}",
+                u.username,
+                "admin" if u.is_admin else "",
+                "" if u.is_active else "DISABLED",
+            ]
+            for u in db.scalars(select(User).order_by(User.id))
+        ]
+    print(cliformat.format_table(["ID", "USER", "ROLE", "STATE"], rows))
     return 0
 
 
@@ -134,6 +159,7 @@ def build_parser() -> argparse.ArgumentParser:
     dr = sub.add_parser("device-revoke")
     dr.add_argument("id", type=int)
     dr.set_defaults(fn=cmd_device_revoke)
+    sub.add_parser("stats", help="one line about invites").set_defaults(fn=cmd_stats)
     sub.add_parser("user-list").set_defaults(fn=cmd_user_list)
     ud = sub.add_parser("user-disable")
     ud.add_argument("username")

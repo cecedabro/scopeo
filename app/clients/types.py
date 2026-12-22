@@ -33,3 +33,4 @@ class Row:
     percent: int | None
     eta: str | None
     size: str | None
+    note: str | None = None  # set when a request has several downloads

@@ -12,10 +12,12 @@ itself verifies the Jellyfin password (`POST /api/v1/auth/jellyfin`), so Scopeo 
 One deployment plus Postgres. Wherever the text below says "scopeo-poller", "Radarr queue" or "Jellyfin login", read
 "Seerr's `downloadStatus`" and "Seerr login". Egress of the pod: Seerr :5055 and its Postgres only.
 
-**Built so far (repo state):** gate (identical blank page, redeem via `POST /_r`, device cookie), invites (single use,
-hashed, atomic burn, 48 h), devices (revocable), login through Seerr, rate limits, audit log, admin CLI
-(`python -m app.cli ...`), Alembic migration, Dockerfile, CI, 43 tests on the security core. **Agent loop A** is
-prepared: ten pure helper functions (stubs + judge tests), see PLAN.md and "How the agent builds" below.
+**Built (2026-12-22):** gate, single-use invites, revocable devices, login through Seerr, rate limits, audit log,
+admin CLI (`invite-create|list|revoke`, `device-list|revoke`, `user-list|disable`, `stats`, `audit`), search with
+movie/series and hide-available filters, season choice, requests page with one bar per request (series downloads
+combined), English and Dutch, Dockerfile and CI. Agent loops A-D are done and merged; wiring was done by hand.
+**Deploy notes:** only cloudflared may reach the pod (NetworkPolicy): rate limits trust `CF-Connecting-IP`.
+**Left:** image release, manifests, secrets, tunnel hostname, first real login test.
 
 ## How the agent builds (local agent loop)
 Process from `local-ai-agent/docs/AGENT-LOOP.md`, tuned by the Dewdrop session:

@@ -26,4 +26,10 @@ def require_device(request: Request, db: Session = Depends(get_db)) -> Device:
 
 
 def client_ip(request: Request) -> str:
+    """The address rate limits count against. Cloudflare sets CF-Connecting-IP itself and overwrites
+    whatever a visitor sends; X-Forwarded-For is not used because its first value is the visitor's own
+    claim. Only cloudflared may reach the pod (NetworkPolicy), else this header could be faked too."""
+    from_tunnel = request.headers.get("cf-connecting-ip", "").strip()
+    if from_tunnel:
+        return from_tunnel[:64]
     return request.client.host if request.client else "unknown"

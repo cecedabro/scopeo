@@ -77,6 +77,8 @@ def build_seerr(state):
                 return httpx.Response(403, json={"message": "quota"})
             state["posted"] = request.content
             return httpx.Response(201, json={"id": 11})
+        if path.startswith("/api/v1/tv/"):
+            return httpx.Response(200, json=state.get("tv", {}))
         if path.startswith("/api/v1/movie/"):
             return httpx.Response(
                 200, json={"title": {"1": "Dune", "2": "Dune 2"}[path.rsplit("/", 1)[1]]}
@@ -201,3 +203,66 @@ def test_pages_need_a_device(client):
         from app.web.gate import BLANK_BODY
 
         assert r.status_code == 404 and r.content == BLANK_BODY
+
+
+def test_search_words_are_percent_encoded_because_seerr_rejects_plus(signed_in):
+    client, _ = signed_in
+    seen = []
+    base = build_seerr({"calls": []})
+
+    def handler(request):
+        seen.append(request.url.raw_path.decode())
+        return httpx.Response(200, json=SEARCH)
+
+    app.dependency_overrides[get_seerr] = lambda: SeerrClient(
+        base._base, httpx.MockTransport(handler)
+    )
+    client.get("/search", params={"q": "tom & jerry (1940)!"})
+    assert seen == ["/api/v1/search?query=tom%20%26%20jerry%20%281940%29%21&page=1"]
+
+
+def test_dutch_browser_gets_dutch_pages(signed_in):
+    client, _ = signed_in
+    nl = {"accept-language": "nl-NL,nl;q=0.9"}
+    body = client.get("/requests", headers=nl).text
+    assert 'lang="nl"' in body and "Jouw aanvragen" in body and "Wordt gedownload" in body
+    assert "nog ongeveer 1 u 30 min" in body and "2 aanvragen, 1 bezig met downloaden" in body
+    assert "Aanvragen" in client.get("/search", params={"q": "dune"}, headers=nl).text
+    assert "Your requests" in client.get("/requests").text
+
+
+def test_search_filters(signed_in):
+    client, _ = signed_in
+    hidden = client.get("/search", params={"q": "dune", "hide": "1"}).text
+    assert "Dune 2" not in hidden and "Dune</strong>" in hidden
+    assert "Nothing found" in client.get("/search", params={"q": "dune", "kind": "tv"}).text
+
+
+def test_season_picker_and_request(signed_in):
+    client, state = signed_in
+    state["tv"] = {
+        "name": "Severance",
+        "seasons": [
+            {"seasonNumber": 0, "episodeCount": 1},
+            {"seasonNumber": 1, "episodeCount": 9},
+            {"seasonNumber": 2, "episodeCount": 10},
+        ],
+    }
+    body = client.get("/series/95396").text
+    assert "Severance" in body and body.count('name="season"') == 2
+    r = client.post(
+        "/request",
+        data={"tmdb_id": "95396", "media_type": "tv", "pick": "1", "season": ["2", "1"]},
+        follow_redirects=False,
+    )
+    assert r.status_code == 303 and r.headers["location"] == "/requests?requested=1&seasons=1,2"
+    assert b'"seasons":[1,2]' in state["posted"].replace(b" ", b"")
+    assert "Requested: Seasons 1-2" in client.get(r.headers["location"]).text
+
+
+def test_season_page_without_a_tick_never_requests_everything(signed_in):
+    client, state = signed_in
+    r = client.post("/request", data={"tmdb_id": "95396", "media_type": "tv", "pick": "1"})
+    assert r.status_code == 400 and "at least one season" in r.text
+    assert not [c for c in state["calls"] if c[0] == "POST"]
+    assert client.get("/series/abc").status_code == 400

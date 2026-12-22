@@ -2,6 +2,8 @@
 user, with that user's own Seerr session cookie. No admin key is involved. The pure parsing of what
 Seerr answers lives in seerr_parse.py."""
 
+from urllib.parse import quote
+
 import httpx
 
 
@@ -70,7 +72,8 @@ class SeerrClient:
         return self.request("POST", path, cookie, **kw)
 
     def search(self, cookie: str, query: str) -> dict:
-        return self.get("/api/v1/search", cookie, params={"query": query, "page": 1})
+        # Seerr rejects "+" for a space (and other reserved characters) with a 400, so encode them all here.
+        return self.get(f"/api/v1/search?query={quote(query, safe='')}&page=1", cookie)
 
     def my_requests(self, cookie: str, seerr_user_id: int | None) -> dict:
         params = {"take": 30, "sort": "added"}
