@@ -51,7 +51,7 @@ def dedupe_results(results: list[SearchResult]) -> list[SearchResult]:
 
 
 def invite_stats(states: list[str]) -> str:
-    """TODO (task D16). One line about invites for the admin. `states` has one of "used", "open",
+    """One line about invites for the admin. `states` has one of "used", "open",
     "expired", "revoked" per invite.
 
     1. No invites -> "No invites yet."
@@ -59,4 +59,16 @@ def invite_stats(states: list[str]) -> str:
        by ", " as f"{count} {state}" in the order used, open, expired, revoked.
        Example: "5 invites: 3 used, 1 open, 1 revoked". Unknown states count toward n but are not listed.
     """
-    raise NotImplementedError
+    if not states:
+        return "No invites yet."
+    n = len(states)
+    known_order = ("used", "open", "expired", "revoked")
+    parts: list[str] = []
+    for state in known_order:
+        count = sum(1 for s in states if s == state)
+        if count:
+            parts.append(f"{count} {state}")
+    label = "invite" if n == 1 else "invites"
+    if parts:
+        return f"{n} {label}: {', '.join(parts)}"
+    return f"{n} {label}"
