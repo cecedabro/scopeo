@@ -43,8 +43,26 @@ jobs:
           s.cleanup()
           PY
 
+  smoke:   # the real image must start: migrate a real Postgres and answer /healthz, read-only like in the cluster
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: docker build -q -t scopeo:smoke .
+      - name: Boot it
+        run: |
+          docker network create s
+          docker run -d --name db --network s -e POSTGRES_USER=scopeo -e POSTGRES_PASSWORD=smoke -e POSTGRES_DB=scopeo postgres:16.15
+          docker run -d --name app --network s --read-only --tmpfs /tmp -p 8000:8000 \
+            -e DATABASE_URL=postgresql+psycopg://scopeo:smoke@db:5432/scopeo \
+            -e SECRET_KEY=smoke-test-only-not-a-real-secret-0123456789 -e BASE_URL=https://smoke.example \
+            scopeo:smoke
+          for i in $(seq 30); do curl -fs http://localhost:8000/healthz && break; sleep 2; done
+          curl -fsS http://localhost:8000/healthz || { docker logs app; exit 1; }
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/discover)" = 404
+          docker exec app python -m app.cli invite-create smoke >/dev/null
+
   image:
-    needs: test
+    needs: [test, smoke]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     permissions:
