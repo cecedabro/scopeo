@@ -15,7 +15,7 @@ class Settings(BaseSettings):
     base_url: str = "http://localhost:8000"
     database_url: str = "postgresql+psycopg://scopeo:scopeo@localhost:5432/scopeo"
     # Where Seerr lives inside the cluster. Scopeo talks to Seerr only, as the logged-in user.
-    seerr_url: str = "http://seerr.media.svc.cluster.local:5055"
+    seerr_url: str = "http://seerr.media.svc.cluster.local"
     # Encrypts the stored Seerr sessions. Changing it logs everyone out of Seerr (not out of Scopeo).
     secret_key: str = "dev-only-change-me"
 
