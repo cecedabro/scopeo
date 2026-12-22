@@ -76,7 +76,7 @@ def seasons_body(tmdb_id: int, seasons: list[int]) -> dict:
 
 
 def available_seasons(raw: dict) -> list[int]:
-    """TODO (task D11). The seasons worth offering, from Seerr's `/api/v1/tv/{id}` answer.
+    """The seasons worth offering, from Seerr's `/api/v1/tv/{id}` answer.
 
     1. raw.get("seasons") is a list (missing or None counts as empty) of dicts like
        {"seasonNumber": 1, "episodeCount": 10}. Skip items that are not dicts.
@@ -84,4 +84,22 @@ def available_seasons(raw: dict) -> list[int]:
        is an int of at least 1. Season 0 (specials) and seasons without episodes are dropped.
     3. Return the numbers sorted, without duplicates.
     """
-    raise NotImplementedError
+    seasons = raw.get("seasons")
+    if not isinstance(seasons, list):
+        return []
+    result = set()
+    for item in seasons:
+        if not isinstance(item, dict):
+            continue
+        sn = item.get("seasonNumber")
+        ec = item.get("episodeCount", 0)
+        if isinstance(sn, bool) or not isinstance(sn, int):
+            continue
+        if isinstance(ec, bool) or not isinstance(ec, int):
+            continue
+        if sn < 1:
+            continue
+        if ec < 1:
+            continue
+        result.add(sn)
+    return sorted(result)
