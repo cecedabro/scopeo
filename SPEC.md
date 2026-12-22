@@ -28,11 +28,14 @@ Same style as loop A: pure functions in `app/services/inputs.py`, `app/services/
 `app/clients/seerr_parse.py`. The pages (`app/web/routes/media.py`, templates) already call them. Titles: Seerr
 `/api/v1/movie/{id}` has `title`, `/api/v1/tv/{id}` has `name`.
 
+## 4. Loop C: series totals and admin text (tasks C01-C07)
+Pure helpers in `app/services/series.py` (several downloads of one request folded into one) and
+`app/services/cliformat.py` (text for the admin command line). The human wires them in after the loop.
+
 ## 5. Loop D: Dutch texts, seasons, filters, invite stats (tasks D01-D16)
 Pure helpers in `app/services/texts.py` (English and Dutch page texts), `seasons.py` (series seasons),
 `filters.py` (search filters and one admin statistics line). The human wires them into the pages after the loop.
 The English texts are exactly what `labels.py`, `present.py` and `progress.py` already produce.
 
-## 6. Later loops (not for the agent yet)
-Search and request pages, the "my requests" page with progress bars, English texts. Written by the human
-when the earlier loop is merged.
+## 6. After the loops
+Wiring the helpers into the pages and the admin commands is done by hand (no agent tasks open).
