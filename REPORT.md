@@ -1,22 +1,28 @@
-# Agent run agent/scopeo-loop-b
+# Agent run agent/scopeo-loop-d
 
-Ended 2026-12-21 21:59: plan complete. 10 done, 0 skipped, 0.5 h.
+Ended 2026-12-22 00:24: plan complete. 16 done, 0 skipped, 1.1 h.
 
 | Task | Result | Attempts | Minutes | Note |
 | --- | --- | --- | --- | --- |
-| B01 In app/services/inputs.py fill in `clean_query` as its docstring says | done | 1 | 3 |  |
-| B02 In app/services/inputs.py fill in `parse_tmdb_id` as its docstring says | done | 1 | 3 |  |
-| B03 In app/services/inputs.py fill in `parse_media_type` as its docstring says | done | 1 | 3 |  |
-| B04 In app/clients/seerr_parse.py fill in `parse_title` as its docstring says | done | 1 | 2 |  |
-| B05 In app/services/present.py fill in `relative_time` as its docstring says | done | 1 | 5 |  |
-| B06 In app/services/present.py fill in `badge_class` as its docstring says | done | 1 | 2 |  |
-| B07 In app/services/present.py fill in `result_action` as its docstring says | done | 1 | 2 |  |
-| B08 In app/services/present.py fill in `summary_line` as its docstring says | done | 1 | 3 |  |
-| B09 In app/services/present.py fill in `bar_text` as its docstring says | done | 1 | 2 |  |
-| B10 In app/services/present.py fill in `page_slice` as its docstring says (the last one: it also switches on the page tests, run `make check` fully) | done | 1 | 2 |  |
+| D01 In app/services/texts.py fill in `pick_language` as its docstring says | done | 2 | 4 |  |
+| D02 In app/services/texts.py fill in `translate_label` as its docstring says | done | 1 | 2 |  |
+| D03 In app/services/texts.py fill in `translate_action` as its docstring says | done | 1 | 2 |  |
+| D04 In app/services/texts.py fill in `ui_text` as its docstring says | done | 1 | 2 |  |
+| D05 In app/services/texts.py fill in `translate_eta` as its docstring says | done | 1 | 14 |  |
+| D06 In app/services/texts.py fill in `translate_relative` as its docstring says | done | 1 | 7 |  |
+| D07 In app/services/texts.py fill in `translate_summary` as its docstring says | done | 1 | 4 |  |
+| D08 In app/services/seasons.py fill in `parse_seasons` as its docstring says | done | 1 | 3 |  |
+| D09 In app/services/seasons.py fill in `season_text` as its docstring says | done | 1 | 2 |  |
+| D10 In app/services/seasons.py fill in `seasons_body` as its docstring says | done | 1 | 4 |  |
+| D11 In app/services/seasons.py fill in `available_seasons` as its docstring says | done | 1 | 4 |  |
+| D12 In app/services/filters.py fill in `parse_kind` as its docstring says | done | 1 | 4 |  |
+| D13 In app/services/filters.py fill in `parse_flag` as its docstring says | done | 1 | 4 |  |
+| D14 In app/services/filters.py fill in `filter_results` as its docstring says | done | 1 | 4 |  |
+| D15 In app/services/filters.py fill in `dedupe_results` as its docstring says | done | 1 | 3 |  |
+| D16 In app/services/filters.py fill in `invite_stats` as its docstring says | done | 1 | 2 |  |
 
 ## CI
 
-- CI green on 1525c4a.
+- CI green on f14b33b.
 
 Logs: `.agent/logs/` in the devbox checkout.
