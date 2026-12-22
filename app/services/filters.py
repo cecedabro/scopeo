@@ -14,7 +14,9 @@ def parse_kind(raw: str | None) -> str:
 def parse_flag(raw: str | None) -> bool:
     """TODO (task D13). True for a checked box. A str that, stripped and lower-cased, is "1", "on",
     "true" or "yes" -> True. Everything else (None, "", "0", "off", numbers) -> False."""
-    raise NotImplementedError
+    if not isinstance(raw, str):
+        return False
+    return raw.strip().lower() in ("1", "on", "true", "yes")
 
 
 def filter_results(
