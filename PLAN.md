@@ -28,7 +28,7 @@ Rules for every task:
   accept: make task K="d08"
 - [x] D09: In app/services/seasons.py fill in `season_text` as its docstring says
   accept: make task K="d09"
-- [ ] D10: In app/services/seasons.py fill in `seasons_body` as its docstring says
+- [x] D10: In app/services/seasons.py fill in `seasons_body` as its docstring says
   accept: make task K="d10"
 - [ ] D11: In app/services/seasons.py fill in `available_seasons` as its docstring says
   accept: make task K="d11"

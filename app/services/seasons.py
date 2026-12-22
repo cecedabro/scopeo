@@ -65,12 +65,14 @@ def season_text(seasons: list[int]) -> str:
 
 
 def seasons_body(tmdb_id: int, seasons: list[int]) -> dict:
-    """TODO (task D10). The JSON body for Seerr's `POST /api/v1/request` for a series with chosen seasons.
+    """The JSON body for Seerr's `POST /api/v1/request` for a series with chosen seasons.
 
     {"mediaType": "tv", "mediaId": tmdb_id, "seasons": <sorted list without duplicates>}.
     An empty list gives "seasons": "all" (the string).
     """
-    raise NotImplementedError
+    if not seasons:
+        return {"mediaType": "tv", "mediaId": tmdb_id, "seasons": "all"}
+    return {"mediaType": "tv", "mediaId": tmdb_id, "seasons": sorted(set(seasons))}
 
 
 def available_seasons(raw: dict) -> list[int]:
