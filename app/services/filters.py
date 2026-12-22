@@ -22,12 +22,19 @@ def parse_flag(raw: str | None) -> bool:
 def filter_results(
     results: list[SearchResult], kind: str, hide_available: bool
 ) -> list[SearchResult]:
-    """TODO (task D14). Keep the order and drop results.
+    """Keep the order and drop results.
 
     1. kind "movie" or "tv": keep only results with that media_type. Any other kind ("all"): keep every type.
     2. hide_available True: also drop results whose status is "available".
     """
-    raise NotImplementedError
+    out: list[SearchResult] = []
+    for r in results:
+        if kind in ("movie", "tv") and r.media_type != kind:
+            continue
+        if hide_available and r.status == "available":
+            continue
+        out.append(r)
+    return out
 
 
 def dedupe_results(results: list[SearchResult]) -> list[SearchResult]:

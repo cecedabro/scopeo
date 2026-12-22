@@ -36,7 +36,7 @@ Rules for every task:
   accept: make task K="d12"
 - [x] D13: In app/services/filters.py fill in `parse_flag` as its docstring says
   accept: make task K="d13"
-- [ ] D14: In app/services/filters.py fill in `filter_results` as its docstring says
+- [x] D14: In app/services/filters.py fill in `filter_results` as its docstring says
   accept: make task K="d14"
 - [ ] D15: In app/services/filters.py fill in `dedupe_results` as its docstring says
   accept: make task K="d15"
