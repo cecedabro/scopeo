@@ -10,17 +10,17 @@ Rules for every task:
 - Do not touch tests, SPEC.md, AGENTS.md, Makefile, pyproject.toml, `docs/`, `migrations/`, or anything in `.agent-protected`.
 - Never run a formatter on the whole repo. Format only your own file.
 
-- [ ] C01: In app/services/series.py fill in `time_to_seconds` as its docstring says
+- [x] C01: In app/services/series.py fill in `time_to_seconds` as its docstring says
   accept: make task K="c01"
-- [ ] C02: In app/services/series.py fill in `combine_downloads` as its docstring says
+- [x] C02: In app/services/series.py fill in `combine_downloads` as its docstring says
   accept: make task K="c02"
-- [ ] C03: In app/services/series.py fill in `download_note` as its docstring says
+- [x] C03: In app/services/series.py fill in `download_note` as its docstring says
   accept: make task K="c03"
-- [ ] C04: In app/services/cliformat.py fill in `format_table` as its docstring says
+- [x] C04: In app/services/cliformat.py fill in `format_table` as its docstring says
   accept: make task K="c04"
-- [ ] C05: In app/services/cliformat.py fill in `expires_text` as its docstring says
+- [x] C05: In app/services/cliformat.py fill in `expires_text` as its docstring says
   accept: make task K="c05"
-- [ ] C06: In app/services/cliformat.py fill in `short_label` as its docstring says
+- [x] C06: In app/services/cliformat.py fill in `short_label` as its docstring says
   accept: make task K="c06"
-- [ ] C07: In app/services/cliformat.py fill in `invite_message` as its docstring says
+- [x] C07: In app/services/cliformat.py fill in `invite_message` as its docstring says
   accept: make task K="c07"
