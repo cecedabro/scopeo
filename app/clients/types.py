@@ -34,3 +34,19 @@ class Row:
     eta: str | None
     size: str | None
     note: str | None = None  # set when a request has several downloads
+
+
+@dataclass(frozen=True)
+class Details:
+    tmdb_id: int
+    media_type: str
+    title: str
+    year: str | None
+    overview: str
+    tagline: str
+    poster_url: str | None
+    backdrop_url: str | None
+    genres: tuple[str, ...]
+    runtime: int | None  # minutes (movies)
+    rating: str | None  # "8.1"
+    status: str  # as SearchResult.status

@@ -5,9 +5,10 @@ An invite-only website where family can request movies (through Seerr) and watch
 blank page. The only way in is a single-use invite link that only the admin can create (a command run in the pod).
 After that you still log in with your Jellyfin account (checked by Seerr).
 
-Status: the app is complete and tested locally (invites, login, search with filters, season choice,
-request progress, English and Dutch, admin commands). Not deployed yet. Not yet tried against the real
-Seerr login. Plan, decisions and the build process: [docs/plan.md](docs/plan.md).
+Status: the app is complete (invites, login, Discover, search with filters, title pages with season choice,
+request progress, English and Dutch, admin commands). Reading has been tested against the real Seerr; the
+login and a real request have not. Not deployed yet. All styling is in `app/static/style.css` (tokens in
+`:root`). Plan, decisions and the build process: [docs/plan.md](docs/plan.md).
 
 ## Develop
 ```bash

@@ -1,0 +1,42 @@
+{% extends "_app.html" %}
+{% block body %}
+{% set action = result_action(item.status) %}
+<article class="detail">
+  {% if item.backdrop_url %}<img class="backdrop" src="{{ item.backdrop_url }}" alt="">{% endif %}
+  <div class="detail-body">
+    {% if item.poster_url %}<img class="detail-poster" src="{{ item.poster_url }}" alt="" width="342" height="513">{% endif %}
+    <div>
+      <h1>{{ item.title }} {% if item.year %}<span class="muted">({{ item.year }})</span>{% endif %}</h1>
+      <p class="facts">
+        <span class="badge">{{ t("series") if item.media_type == "tv" else t("movie") }}</span>
+        {% if item.rating %}<span class="badge">★ {{ item.rating }}</span>{% endif %}
+        {% if item.runtime %}<span class="badge">{{ item.runtime }} {{ t("minutes") }}</span>{% endif %}
+        {% for genre in item.genres %}<span class="badge">{{ genre }}</span>{% endfor %}
+      </p>
+      {% if item.tagline %}<p class="tagline">{{ item.tagline }}</p>{% endif %}
+      <p>{{ item.overview }}</p>
+      {% if action[1] %}
+      <form method="post" action="/request">
+        <input type="hidden" name="tmdb_id" value="{{ item.tmdb_id }}">
+        <input type="hidden" name="media_type" value="{{ item.media_type }}">
+        <button class="button primary" type="submit">{{ tr_action(action[0]) }}</button>
+      </form>
+      {% else %}<p><span class="badge {{ item.status }}">{{ tr_action(action[0]) }}</span></p>{% endif %}
+      {% if seasons and (action[1] or item.status == "partial") %}
+      <form class="seasons" method="post" action="/request">
+        <h2>{{ t("choose_seasons") }}</h2>
+        <input type="hidden" name="tmdb_id" value="{{ item.tmdb_id }}">
+        <input type="hidden" name="media_type" value="tv">
+        <input type="hidden" name="pick" value="1">
+        <div class="season-list">
+        {% for n in seasons %}
+          <label class="check"><input type="checkbox" name="season" value="{{ n }}"> {{ t("season") }} {{ n }}</label>
+        {% endfor %}
+        </div>
+        <button class="button" type="submit">{{ t("request_seasons") }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</article>
+{% endblock %}

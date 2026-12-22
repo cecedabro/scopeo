@@ -84,3 +84,7 @@ class SeerrClient:
     def media_details(self, cookie: str, tmdb_id: int, media_type: str) -> dict:
         kind = "movie" if media_type == "movie" else "tv"
         return self.get(f"/api/v1/{kind}/{tmdb_id}", cookie)
+
+    def discover(self, cookie: str, section: str) -> dict:
+        """section: "trending", "movies" or "tv"."""
+        return self.get(f"/api/v1/discover/{section}", cookie)

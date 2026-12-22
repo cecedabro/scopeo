@@ -1,20 +1,26 @@
-{% extends "base.html" %}
+{% extends "_app.html" %}
 {% block body %}
-{% include "nav.html" %}
 <h1>{{ t("your_requests") }}</h1>
-{% if asked is not none %}<p class="ok">{{ t("requested_ok") }}{% if asked %} {{ t("requested_prefix") }} {{ asked }}{% endif %}</p>{% endif %}
-<p class="muted">{{ summary }}</p>
+{% if asked is not none %}<p class="notice">{{ t("requested_ok") }}{% if asked %} {{ t("requested_prefix") }} {{ asked }}{% endif %}</p>{% endif %}
+{% if rows %}<p class="muted">{{ summary }}</p>
 <ul class="rows">
 {% for row in rows %}
-  <li>
-    <div class="top"><strong>{{ row.title }}</strong> <span class="badge {{ badge_class(row.label) }}">{{ tr_label(row.label) }}</span></div>
-    {% if row.percent is not none %}
-      <progress max="100" value="{{ row.percent }}"></progress>
-      <div class="muted">{{ tr_bar(row.percent, row.eta, row.size) }}</div>
-    {% endif %}
-    {% if row.note %}<div class="muted">{{ tr_note(row.note) }}</div>{% endif %}
+  <li class="row">
+    <span class="thumb">{% if posters.get(row.title) %}<img src="{{ posters[row.title] }}" alt="" loading="lazy" width="342" height="513">{% endif %}</span>
+    <div class="row-body">
+      <div class="row-head"><strong>{{ row.title }}</strong> <span class="badge {{ badge_class(row.label) }}">{{ tr_label(row.label) }}</span></div>
+      {% if row.percent is not none %}
+        <progress max="100" value="{{ row.percent }}">{{ row.percent }}%</progress>
+        <div class="muted">{{ tr_bar(row.percent, row.eta, row.size) }}</div>
+      {% endif %}
+      {% if row.note %}<div class="muted">{{ tr_note(row.note) }}</div>{% endif %}
+    </div>
   </li>
 {% endfor %}
 </ul>
 <p class="muted">{{ t("updated") }} {{ now }} UTC. {{ t("reload") }}</p>
+{% else %}
+<p class="empty">{{ t("no_requests") }}</p>
+<p><a class="button primary" href="/discover">{{ t("find_something") }}</a></p>
+{% endif %}
 {% endblock %}

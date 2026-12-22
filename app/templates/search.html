@@ -1,40 +1,26 @@
-{% extends "base.html" %}
+{% extends "_app.html" %}
+{% from "_cards.html" import grid with context %}
 {% block body %}
-{% include "nav.html" %}
-<h1>{{ t("search") }}</h1>
-<form method="get" action="/search">
-  <label>{{ t("search_label") }} <input type="search" name="q" value="{{ query }}" maxlength="100" autofocus></label>
-  <select name="kind">
+<h1>{% if results is not none %}{{ t("results_for") }} “{{ query }}”{% else %}{{ t("search") }}{% endif %}</h1>
+<form class="filters" method="get" action="/search">
+  <input type="search" name="q" value="{{ query }}" maxlength="100" aria-label="{{ t('search_label') }}">
+  <select name="kind" aria-label="{{ t('everything') }}">
     <option value="all"{% if kind == "all" %} selected{% endif %}>{{ t("everything") }}</option>
     <option value="movie"{% if kind == "movie" %} selected{% endif %}>{{ t("movies") }}</option>
     <option value="tv"{% if kind == "tv" %} selected{% endif %}>{{ t("series_plural") }}</option>
   </select>
   <label class="check"><input type="checkbox" name="hide" value="1"{% if hide %} checked{% endif %}> {{ t("hide_available") }}</label>
-  <button type="submit">{{ t("search") }}</button>
+  <button class="button" type="submit">{{ t("apply") }}</button>
 </form>
 {% if results is none %}
   {% if query %}<p class="muted">{{ t("type_two") }}</p>{% endif %}
 {% elif not results %}
-  <p class="muted">{{ t("nothing_found") }}</p>
+  <p class="empty">{{ t("nothing_found") }}</p>
 {% else %}
-<ul class="rows">
-{% for r in results %}
-  {% set action = result_action(r.status) %}
-  <li>
-    <div class="top"><strong>{{ r.title }}</strong>{% if r.year %} ({{ r.year }}){% endif %} <span class="muted">{{ t("series") if r.media_type == "tv" else t("movie") }}</span></div>
-    <p class="muted">{{ r.overview }}</p>
-    {% if action[1] %}
-    <form method="post" action="/request" class="inline-form">
-      <input type="hidden" name="tmdb_id" value="{{ r.tmdb_id }}">
-      <input type="hidden" name="media_type" value="{{ r.media_type }}">
-      <button type="submit">{{ tr_action(action[0]) }}</button>
-    </form>
-    {% else %}<span class="badge wait">{{ tr_action(action[0]) }}</span>{% endif %}
-    {% if r.media_type == "tv" and (action[1] or r.status == "partial") %}<a href="/series/{{ r.tmdb_id }}">{{ t("choose_seasons") }}</a>{% endif %}
-  </li>
-{% endfor %}
-</ul>
-<p>{% if has_prev %}<a href="/search?{{ qs }}&page={{ page - 1 }}">{{ t("previous") }}</a>{% endif %}
-{% if has_next %}<a href="/search?{{ qs }}&page={{ page + 1 }}">{{ t("next") }}</a>{% endif %}</p>
+  {{ grid(results) }}
+  <p class="pager">
+    {% if has_prev %}<a class="button ghost" href="/search?{{ qs }}&page={{ page - 1 }}">{{ t("previous") }}</a>{% endif %}
+    {% if has_next %}<a class="button ghost" href="/search?{{ qs }}&page={{ page + 1 }}">{{ t("next") }}</a>{% endif %}
+  </p>
 {% endif %}
 {% endblock %}

@@ -16,8 +16,10 @@ from app.web.deps import get_seerr, require_device
 from app.web.page import language, render
 
 router = APIRouter()
-PER_PAGE = 8
-_TITLES: dict[tuple[str, int], str] = {}  # (media_type, tmdb_id) -> title; titles never change
+PER_PAGE = 20
+# (media_type, tmdb_id) -> (title, poster); these practically never change
+_CARDS: dict[tuple[str, int], tuple[str, str | None]] = {}
+SECTIONS = (("trending", "trending"), ("popular_movies", "movies"), ("popular_series", "tv"))
 
 
 def _problem(request: Request, device: Device, status: int, message: str = "try_again"):
@@ -29,18 +31,19 @@ def _signed_out(db: Session, device: Device) -> RedirectResponse:
     return RedirectResponse("/", status_code=303)
 
 
-def _title(seerr: SeerrClient, cookie: str, media_type: str, tmdb_id: int) -> str | None:
+def _card(seerr: SeerrClient, cookie: str, media_type: str, tmdb_id: int):
+    """Title and poster for one request, or None when Seerr cannot say."""
     key = (media_type, tmdb_id)
-    if key not in _TITLES:
+    if key not in _CARDS:
         try:
-            title = seerr_parse.parse_title(
-                seerr.media_details(cookie, tmdb_id, media_type), media_type
+            details = seerr_parse.parse_details(
+                seerr.media_details(cookie, tmdb_id, media_type), tmdb_id, media_type
             )
         except SeerrError:
             return None
-        if title:
-            _TITLES[key] = title
-    return _TITLES.get(key)
+        if details:
+            _CARDS[key] = (details.title, details.poster_url)
+    return _CARDS.get(key)
 
 
 @router.get("/requests")
@@ -56,11 +59,12 @@ def my_requests(
     try:
         raw = seerr.my_requests(cookie, device.user.seerr_user_id)
         mine = [seerr_parse.parse_request(r) for r in raw.get("results", [])]
-        titles = {}
+        titles, posters = {}, {}
         for req in mine:
-            title = _title(seerr, cookie, req.media_type, req.tmdb_id)
-            if title:
-                titles[req.tmdb_id] = title
+            card = _card(seerr, cookie, req.media_type, req.tmdb_id)
+            if card:
+                titles[req.tmdb_id] = card[0]
+                posters[card[0]] = card[1]
     except SeerrSessionExpired:
         return _signed_out(db, device)
     except SeerrError:
@@ -76,9 +80,39 @@ def my_requests(
         "requests.html",
         username=device.user.username,
         rows=rows,
+        posters=posters,
+        active="requests",
         summary=texts.translate_summary(present.summary_line(rows), lang),
         asked=asked,
         now=datetime.now(UTC).strftime("%H:%M"),
+    )
+
+
+@router.get("/discover")
+def discover(
+    request: Request,
+    device: Device = Depends(require_device),
+    db: Session = Depends(get_db),
+    seerr: SeerrClient = Depends(get_seerr),
+):
+    cookie = devices.seerr_cookie(device)
+    if cookie is None:
+        return RedirectResponse("/", status_code=303)
+    try:
+        sections = [
+            (name, seerr_parse.parse_search(seerr.discover(cookie, path)))
+            for name, path in SECTIONS
+        ]
+    except SeerrSessionExpired:
+        return _signed_out(db, device)
+    except SeerrError:
+        return _problem(request, device, 502)
+    return render(
+        request,
+        "discover.html",
+        username=device.user.username,
+        sections=sections,
+        active="discover",
     )
 
 
@@ -123,9 +157,10 @@ def search(
     )
 
 
-@router.get("/series/{tmdb_id}")
-def choose_seasons(
+@router.get("/title/{media_type}/{tmdb_id}")
+def title_page(
     request: Request,
+    media_type: str,
     tmdb_id: str,
     device: Device = Depends(require_device),
     db: Session = Depends(get_db),
@@ -134,22 +169,24 @@ def choose_seasons(
     cookie = devices.seerr_cookie(device)
     if cookie is None:
         return RedirectResponse("/", status_code=303)
-    tmdb = inputs.parse_tmdb_id(tmdb_id)
-    if tmdb is None:
+    tmdb, kind = inputs.parse_tmdb_id(tmdb_id), inputs.parse_media_type(media_type)
+    if tmdb is None or kind is None:
         return _problem(request, device, 400, "bad_request")
     try:
-        details = seerr.media_details(cookie, tmdb, "tv")
+        raw = seerr.media_details(cookie, tmdb, kind)
     except SeerrSessionExpired:
         return _signed_out(db, device)
     except SeerrError:
         return _problem(request, device, 502)
+    details = seerr_parse.parse_details(raw, tmdb, kind)
+    if details is None:
+        return _problem(request, device, 502)
     return render(
         request,
-        "series.html",
+        "title.html",
         username=device.user.username,
-        tmdb_id=tmdb,
-        title=seerr_parse.parse_title(details, "tv"),
-        seasons=seasons.available_seasons(details),
+        item=details,
+        seasons=seasons.available_seasons(raw) if kind == "tv" else [],
     )
 
 

@@ -1,0 +1,18 @@
+{% macro grid(items) %}
+<ul class="grid">
+{% for r in items %}
+  {% set action = result_action(r.status) %}
+  <li>
+    <a class="card" href="/title/{{ r.media_type }}/{{ r.tmdb_id }}">
+      <span class="poster">
+        {% if r.poster_url %}<img src="{{ r.poster_url }}" alt="" loading="lazy" width="342" height="513">{% else %}<span class="noposter">{{ r.title }}</span>{% endif %}
+        <span class="chip">{{ t("series") if r.media_type == "tv" else t("movie") }}</span>
+        {% if not action[1] %}<span class="flag {{ r.status }}">{{ tr_action(action[0]) }}</span>{% endif %}
+      </span>
+      <span class="card-title">{{ r.title }}</span>
+      <span class="muted">{{ r.year or "" }}</span>
+    </a>
+  </li>
+{% endfor %}
+</ul>
+{% endmacro %}

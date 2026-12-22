@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block header %}
+<header class="topbar">
+  <a class="brand" href="/discover">Scopeo</a>
+  <nav class="tabs">
+    <a href="/discover"{% if active == "discover" %} aria-current="page"{% endif %}>{{ t("discover") }}</a>
+    <a href="/requests"{% if active == "requests" %} aria-current="page"{% endif %}>{{ t("your_requests") }}</a>
+  </nav>
+  <form class="searchbar" method="get" action="/search" role="search">
+    <input type="search" name="q" value="{{ query or '' }}" maxlength="100" placeholder="{{ t('search_placeholder') }}" aria-label="{{ t('search_placeholder') }}">
+  </form>
+  <form class="signout" method="post" action="/logout"><button type="submit" class="button ghost">{{ t("sign_out") }} <span class="who">({{ username }})</span></button></form>
+</header>
+{% endblock %}

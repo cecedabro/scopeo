@@ -34,7 +34,7 @@ def test_a01_parse_search_movie_and_tv_and_skips_people():
             "Dune: Part Three",
             "2026",
             "Short.",
-            "https://image.tmdb.org/t/p/w185/abc.jpg",
+            "https://image.tmdb.org/t/p/w342/abc.jpg",
             "requestable",
         ),
         SearchResult(5, "tv", "Some Show", "2020", "", None, "requestable"),

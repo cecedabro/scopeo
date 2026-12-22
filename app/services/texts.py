@@ -206,3 +206,19 @@ def translate_bar(percent: int | None, eta: str | None, size: str | None, lang: 
         return ""
     text = f"{percent}%" + (f" van {size}" if size else "")
     return text + (f", nog {translate_eta(eta, lang)}" if eta else "")
+
+
+_UI.update(
+    {
+        "discover": ("Discover", "Ontdekken"),
+        "trending": ("Trending now", "Nu populair"),
+        "popular_movies": ("Popular movies", "Populaire films"),
+        "popular_series": ("Popular series", "Populaire series"),
+        "search_placeholder": ("Search movies and series", "Zoek films en series"),
+        "results_for": ("Results for", "Resultaten voor"),
+        "minutes": ("min", "min"),
+        "apply": ("Apply", "Toepassen"),
+        "no_requests": ("Nothing requested yet.", "Nog niets aangevraagd."),
+        "find_something": ("Find something to watch", "Zoek iets om te kijken"),
+    }
+)

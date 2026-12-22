@@ -1,9 +1,11 @@
 """Pure parsing of what Seerr answers. No network, no database here (agent task file: A01-A03).
 Seerr's JSON shapes are in SPEC.md section 3. The dataclasses are in app/clients/types.py (do not edit)."""
 
-from app.clients.types import MyRequest, SearchResult
+from app.clients.types import Details, MyRequest, SearchResult
 
-POSTER = "https://image.tmdb.org/t/p/w185"
+POSTER = "https://image.tmdb.org/t/p/w342"
+BACKDROP = "https://image.tmdb.org/t/p/w1280"
+STATUSES = {2: "pending", 3: "processing", 4: "partial", 5: "available"}
 
 
 def parse_search(raw: dict) -> list[SearchResult]:
@@ -92,3 +94,34 @@ def parse_title(raw: dict, media_type: str) -> str | None:
         return None
     stripped = val.strip()
     return stripped if stripped else None
+
+
+def image_url(base: str, path: object) -> str | None:
+    """A TMDB image address, only for a plain "/name.ext" path."""
+    if isinstance(path, str) and path.startswith("/") and path.count("/") == 1:
+        return base + path
+    return None
+
+
+def parse_details(raw: dict, tmdb_id: int, media_type: str) -> Details | None:
+    """The title page, from Seerr's `/api/v1/movie/{id}` or `/api/v1/tv/{id}`."""
+    title = parse_title(raw, media_type)
+    if title is None:
+        return None
+    date = raw.get("releaseDate" if media_type == "movie" else "firstAirDate") or ""
+    vote = raw.get("voteAverage")
+    runtime = raw.get("runtime") if media_type == "movie" else None
+    return Details(
+        tmdb_id=tmdb_id,
+        media_type=media_type,
+        title=title,
+        year=date[:4] if date[:4].isdigit() else None,
+        overview=raw.get("overview") or "",
+        tagline=raw.get("tagline") or "",
+        poster_url=image_url(POSTER, raw.get("posterPath")),
+        backdrop_url=image_url(BACKDROP, raw.get("backdropPath")),
+        genres=tuple(g["name"] for g in raw.get("genres") or [] if g.get("name"))[:4],
+        runtime=runtime if isinstance(runtime, int) and runtime > 0 else None,
+        rating=f"{vote:.1f}" if isinstance(vote, int | float) and vote > 0 else None,
+        status=STATUSES.get((raw.get("mediaInfo") or {}).get("status"), "requestable"),
+    )

@@ -1,0 +1,10 @@
+{% extends "_app.html" %}
+{% from "_cards.html" import grid with context %}
+{% block body %}
+{% for name, items in sections %}
+<section>
+  <h2>{{ t(name) }}</h2>
+  {{ grid(items) }}
+</section>
+{% endfor %}
+{% endblock %}

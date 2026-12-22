@@ -77,6 +77,8 @@ def build_seerr(state):
                 return httpx.Response(403, json={"message": "quota"})
             state["posted"] = request.content
             return httpx.Response(201, json={"id": 11})
+        if path.startswith("/api/v1/discover/"):
+            return httpx.Response(200, json=SEARCH)
         if path.startswith("/api/v1/tv/"):
             return httpx.Response(200, json=state.get("tv", {}))
         if path.startswith("/api/v1/movie/"):
@@ -107,7 +109,7 @@ def signed_in(client, db):
 def test_home_goes_to_requests(signed_in):
     client, _ = signed_in
     r = client.get("/", follow_redirects=False)
-    assert r.status_code == 303 and r.headers["location"] == "/requests"
+    assert r.status_code == 303 and r.headers["location"] == "/discover"
 
 
 def test_requests_page_shows_titles_progress_and_only_my_requests(signed_in):
@@ -130,8 +132,8 @@ def test_requests_page_shows_titles_progress_and_only_my_requests(signed_in):
 def test_search_page_and_request_button(signed_in):
     client, _ = signed_in
     body = client.get("/search", params={"q": "dune"}).text
-    assert "Dune" in body and "(2021)" in body and "Someone" not in body
-    assert body.count('action="/request"') == 1  # Dune 2 is available: no button
+    assert "Dune" in body and "2021" in body and "Someone" not in body
+    assert 'href="/title/movie/1"' in body
     assert "Ready to watch" in body
 
 
@@ -227,14 +229,14 @@ def test_dutch_browser_gets_dutch_pages(signed_in):
     body = client.get("/requests", headers=nl).text
     assert 'lang="nl"' in body and "Jouw aanvragen" in body and "Wordt gedownload" in body
     assert "nog ongeveer 1 u 30 min" in body and "2 aanvragen, 1 bezig met downloaden" in body
-    assert "Aanvragen" in client.get("/search", params={"q": "dune"}, headers=nl).text
+    assert "Toepassen" in client.get("/search", params={"q": "dune"}, headers=nl).text
     assert "Your requests" in client.get("/requests").text
 
 
 def test_search_filters(signed_in):
     client, _ = signed_in
     hidden = client.get("/search", params={"q": "dune", "hide": "1"}).text
-    assert "Dune 2" not in hidden and "Dune</strong>" in hidden
+    assert "Dune 2" not in hidden and 'href="/title/movie/1"' in hidden
     assert "Nothing found" in client.get("/search", params={"q": "dune", "kind": "tv"}).text
 
 
@@ -248,7 +250,7 @@ def test_season_picker_and_request(signed_in):
             {"seasonNumber": 2, "episodeCount": 10},
         ],
     }
-    body = client.get("/series/95396").text
+    body = client.get("/title/tv/95396").text
     assert "Severance" in body and body.count('name="season"') == 2
     r = client.post(
         "/request",
@@ -265,4 +267,21 @@ def test_season_page_without_a_tick_never_requests_everything(signed_in):
     r = client.post("/request", data={"tmdb_id": "95396", "media_type": "tv", "pick": "1"})
     assert r.status_code == 400 and "at least one season" in r.text
     assert not [c for c in state["calls"] if c[0] == "POST"]
-    assert client.get("/series/abc").status_code == 400
+    assert client.get("/title/tv/abc").status_code == 400
+    assert client.get("/title/person/1").status_code == 400
+
+
+def test_discover_and_title_page(signed_in):
+    client, state = signed_in
+    body = client.get("/discover").text
+    assert "Trending now" in body and "Popular movies" in body and "image.tmdb.org" in body
+    state["tv"] = {
+        "name": "Severance",
+        "overview": "Work.",
+        "posterPath": "//evil.example/x.jpg",
+        "genres": [{"name": "Drama"}],
+        "voteAverage": 8.4,
+    }
+    page = client.get("/title/tv/95396").text
+    assert "Severance" in page and "Drama" in page and "8.4" in page and 'action="/request"' in page
+    assert "evil.example" not in page  # only plain TMDB paths become images

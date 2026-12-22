@@ -18,7 +18,7 @@ router = APIRouter()
 def home(request: Request, device: Device = Depends(require_device)):
     if devices.seerr_cookie(device) is None:
         return render(request, "login.html", username=device.user.username, error=None)
-    return RedirectResponse("/requests", status_code=303)
+    return RedirectResponse("/discover", status_code=303)
 
 
 @router.post("/login")
