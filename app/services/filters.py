@@ -6,7 +6,9 @@ from app.clients.types import SearchResult
 def parse_kind(raw: str | None) -> str:
     """TODO (task D12). "movie" or "tv" exactly (no stripping, no capitals) -> that text; anything else
     (None, "", "all", "Movie") -> "all"."""
-    raise NotImplementedError
+    if raw in ("movie", "tv"):
+        return raw
+    return "all"
 
 
 def parse_flag(raw: str | None) -> bool:
