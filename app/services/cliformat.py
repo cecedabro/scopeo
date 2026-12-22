@@ -70,4 +70,5 @@ def invite_message(username: str, link: str, hours: int) -> str:
     "Hi {username}, here is your personal link for Scopeo: {link}"
     "It works once and expires in {hours} hours. Open it on the device you want to use."
     """
-    return f"Hi {username}, here is your personal link for Scopeo: {link}\nIt works once and expires in {hours} hours. Open it on the device you want to use."
+    unit = "hour" if hours == 1 else "hours"
+    return f"Hi {username}, here is your personal link for Scopeo: {link}\nIt works once and expires in {hours} {unit}. Open it on the device you want to use."

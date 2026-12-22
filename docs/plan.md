@@ -39,7 +39,7 @@ Process from `local-ai-agent/docs/AGENT-LOOP.md`, tuned by the Dewdrop session:
 A small website that lets family (first: Cédric's dad) request movies and see how far they have downloaded.
 - Search and request through **Seerr** (Seerr keeps doing approval, quotas, Radarr/Sonarr handoff).
 - Show **download progress** for the user's own requests, taken from Radarr's (later Sonarr's) queue.
-- **Invite-only:** the site is public on the internet but shows a blank page to everyone who does not hold a device
+- **Invite-only:** the site is public on the internet but shows a "this page is private" screen to everyone who does not hold a device
   cookie. The only way to get a cookie is a single-use link that only Cédric (admin) can create.
 - Same accounts as Jellyfin and Seerr (login checked against Jellyfin).
 - Later: Bazarr subtitle button, TV, an AI assistant. Not in v1.

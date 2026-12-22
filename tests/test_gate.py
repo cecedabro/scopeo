@@ -1,4 +1,7 @@
-"""The gate: one identical blank page for everything without a valid device cookie."""
+"""The gate: one identical locked page for everything without a valid device cookie."""
+
+import base64
+import hashlib
 
 import pytest
 from fastapi.testclient import TestClient
@@ -53,10 +56,11 @@ def test_every_path_is_the_same_blank_page_without_a_cookie(client, method):
         assert _same_headers(r.headers, baseline.headers), (method, path)
 
 
-def test_blank_page_has_no_clues(client):
+def test_locked_page_says_how_to_get_in_and_nothing_about_what_is_behind_it(client):
     r = client.get("/")
-    text = r.text.lower()
-    for word in ("login", "scopeo", "sign in", "invite", "password"):
+    text = r.text.split("</style>")[1].lower()
+    assert "invite link" in text and "uitnodigingslink" in text
+    for word in ("jellyfin", "seerr", "password", "movie", "download"):
         assert word not in text
     assert "server" not in r.headers or "uvicorn" not in r.headers["server"].lower()
     assert r.headers["cache-control"] == "no-store"
@@ -131,3 +135,14 @@ def test_static_files_are_gated(client):
 def test_app_has_no_docs_or_openapi():
     c = TestClient(app)
     assert c.get("/docs").content == BLANK_BODY and c.get("/openapi.json").content == BLANK_BODY
+
+
+def test_locked_page_carries_the_stylesheet_and_its_csp_allows_exactly_that(client):
+    r = client.get("/")
+    csp = r.headers["content-security-policy"]
+    assert "unsafe-inline" not in csp
+    for tag, directive in (("style", "style-src"), ("script", "script-src")):
+        body = r.text.split(f"<{tag}>")[1].split(f"</{tag}>")[0]
+        digest = base64.b64encode(hashlib.sha256(body.encode()).digest()).decode()
+        assert f"{directive} 'sha256-{digest}'" in csp
+    assert "--accent" in r.text and "/*" not in r.text.split("</style>")[0]

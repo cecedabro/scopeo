@@ -2,7 +2,7 @@
 
 An invite-only website where family can request movies (through Seerr) and watch how far the download has come
 (Seerr reports it per request). Public on the internet, but everyone without a device cookie sees one identical
-blank page. The only way in is a single-use invite link that only the admin can create (a command run in the pod).
+"this page is private" screen. The only way in is a single-use invite link that only the admin can create (a command run in the pod).
 After that you still log in with your Jellyfin account (checked by Seerr).
 
 Status: the app is complete (invites, login, Discover, search with filters, title pages with season choice,

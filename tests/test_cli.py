@@ -48,3 +48,9 @@ def test_audit_and_lists_run(capsys):
 def test_unknown_command_exits():
     with pytest.raises(SystemExit):
         cli.main(["bogus"])
+
+
+def test_invite_message_says_one_hour_not_one_hours():
+    from app.services.cliformat import invite_message
+
+    assert "expires in 1 hour." in invite_message("dad", "https://x.dev/i#abc", 1)
