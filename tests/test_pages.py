@@ -81,6 +81,10 @@ def build_seerr(state):
             return httpx.Response(200, json=SEARCH)
         if path.endswith("/recommendations"):
             return httpx.Response(200, json=SEARCH)
+        if path in ("/api/v1/service/radarr", "/api/v1/service/sonarr") and "profiles" in state:
+            return httpx.Response(200, json=[{"id": 0, "isDefault": True, "is4k": False}])
+        if path in ("/api/v1/service/radarr/0", "/api/v1/service/sonarr/0"):
+            return httpx.Response(200, json=state["profiles"])
         if path == "/api/v1/media":
             media = {"mediaType": "movie", "tmdbId": 2, "status": 5}
             return httpx.Response(200, json={"results": [media]})

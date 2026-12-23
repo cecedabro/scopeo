@@ -78,6 +78,14 @@ class SeerrClient:
         # Seerr rejects "+" for a space (and other reserved characters) with a 400, so encode them all here.
         return self.get(f"/api/v1/search?query={quote(query, safe='')}&page={page}", cookie)
 
+    def profiles(self, cookie: str, media_type: str) -> dict:
+        """The default Radarr or Sonarr in Seerr, with its quality profiles."""
+        base = "/api/v1/service/" + ("radarr" if media_type == "movie" else "sonarr")
+        for server in self.get(base, cookie):
+            if server.get("isDefault") and not server.get("is4k"):
+                return self.get(f"{base}/{server['id']}", cookie)
+        return {}
+
     def my_requests(self, cookie: str, seerr_user_id: int | None) -> dict:
         params = {"take": 30, "sort": "added"}
         if seerr_user_id is not None:

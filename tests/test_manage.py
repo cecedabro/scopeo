@@ -61,6 +61,8 @@ class World:
 
     def seerr(self, q: httpx.Request) -> httpx.Response:
         path, admin = q.url.path.removeprefix("/api/v1"), "x-api-key" in q.headers
+        if path.startswith("/service/"):
+            return httpx.Response(404)
         if q.method == "DELETE":
             assert admin
             self.did.append(("seerr", path))

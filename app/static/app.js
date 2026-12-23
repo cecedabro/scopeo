@@ -175,10 +175,14 @@
   // --- choosing seasons: the button works once something is ticked ---
   function prepare() {
     document.querySelectorAll("form[data-pick]").forEach(function (form) {
-      form.querySelector("button").disabled = !form.querySelector(":checked");
+      form.querySelector("button").disabled = !form.querySelector("[name=season]:checked");
     });
   }
   document.addEventListener("change", prepare);
+  document.addEventListener("change", function (event) {
+    if (event.target.name !== "picture") return;
+    event.target.closest("[data-quality]").querySelector("summary span").textContent = event.target.value;
+  });
   document.documentElement.classList.add("js");
   prepare();
 

@@ -143,6 +143,11 @@ _UI.update(
         "series_plural": ("Series", "Series"),
         "everything": ("Everything", "Alles"),
         "hide_available": ("Hide what I can already watch", "Verberg wat ik al kan kijken"),
+        "quality": ("Quality", "Kwaliteit"),
+        "quality_hint": (
+            "If this quality does not exist, we take a lower one. 4K files are much bigger.",
+            "Bestaat deze kwaliteit niet, dan nemen we een lagere. 4K-bestanden zijn veel groter.",
+        ),
         "choose_seasons": ("Choose seasons", "Kies seizoenen"),
         "request_seasons": ("Request these seasons", "Vraag deze seizoenen aan"),
         "season": ("Season", "Seizoen"),

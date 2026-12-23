@@ -15,7 +15,18 @@ from app.clients.seerr import SeerrClient, SeerrError, SeerrForbidden, SeerrSess
 from app.clients.types import Details, MyRequest, SearchResult
 from app.db import get_db
 from app.models import Device
-from app.services import devices, filters, inputs, labels, present, release, seasons, status, texts
+from app.services import (
+    devices,
+    filters,
+    inputs,
+    labels,
+    present,
+    quality,
+    release,
+    seasons,
+    status,
+    texts,
+)
 from app.web.deps import Keys, get_keys, get_seerr, require_device
 from app.web.page import language, render
 from app.web.routes.suggest import known, warm
@@ -360,7 +371,8 @@ def title_page(
     if tmdb is None or kind is None:
         return problem(request, device, 400, "bad_request")
     try:
-        with ThreadPoolExecutor(3) as pool:
+        with ThreadPoolExecutor(4) as pool:
+            offered = pool.submit(quality.available, seerr, cookie, kind)
             main = pool.submit(seerr.media_details, cookie, tmdb, kind)
             similar = pool.submit(_or_empty, seerr.recommendations, cookie, tmdb, kind)
             if language(request) == "nl":
@@ -391,6 +403,8 @@ def title_page(
         states=states,
         missing=[n for n in numbers if n not in states],
         many=len(numbers) > MANY_SEASONS,
+        # A series that is already there keeps its quality: Seerr does not change it.
+        qualities=[] if states else offered.result(),
         my_request=max(mine, default=None),
         can_delete=keys is not None
         and device.user.is_admin
@@ -407,6 +421,7 @@ def make_request(
     media_type: str = Form(""),
     pick: str = Form(""),
     season: list[str] = Form([]),
+    picture: str = Form(""),
     device: Device = Depends(require_device),
     db: Session = Depends(get_db),
     seerr: SeerrClient = Depends(get_seerr),
@@ -428,6 +443,12 @@ def make_request(
         target += "&seasons=" + ",".join(map(str, chosen))
     else:
         body = seerr_parse.request_body(tmdb, kind)
+    if picture:
+        offered = {q.name: q for q in quality.available(seerr, cookie, kind)}
+        if picture not in offered:  # never quietly something else than what was chosen
+            return problem(request, device, 409, "request_failed", back)
+        if not offered[picture].standard:
+            body["profileId"] = offered[picture].profile_id
     try:
         answer = seerr.post("/api/v1/request", cookie, json=body)
     except SeerrSessionExpired:

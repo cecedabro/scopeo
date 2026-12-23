@@ -10,6 +10,11 @@ request progress, English and Dutch, admin commands). Reading has been tested ag
 login and a real request have not. Not deployed yet. All styling is in `app/static/style.css` (tokens in
 `:root`). Plan, decisions and the build process: [docs/plan.md](docs/plan.md).
 
+## Choosing a quality
+The title page offers a quality when Radarr and Sonarr have profiles named exactly `2160p or lower`,
+`1080p or lower`, `720p or lower` or `480p or lower` (at least two), and Seerr's default profile is one of them.
+That default is what a request uses when nothing is chosen. Without them the choice is not shown.
+
 ## Develop
 ```bash
 uv venv --python 3.12 && uv pip install -e '.[dev]'

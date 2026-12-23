@@ -6,6 +6,19 @@
 <input type="hidden" name="tmdb_id" value="{{ item.tmdb_id }}">
 <input type="hidden" name="media_type" value="{{ item.media_type }}">
 {% endmacro %}
+{% macro quality() %}
+{% if qualities %}
+<details class="seasons" data-quality>
+  <summary>{{ t("quality") }}: <span>{{ (qualities|selectattr("standard")|first).name }}</span></summary>
+  <div class="quality-list">
+  {% for q in qualities %}
+    <label class="season"><input type="radio" name="picture" value="{{ q.name }}"{% if q.standard %} checked{% endif %}> <span>{{ q.name }}</span></label>
+  {% endfor %}
+  </div>
+  <p class="muted">{{ t("quality_hint") }}</p>
+</details>
+{% endif %}
+{% endmacro %}
 {% macro request_all(look) %}
 <form method="post" action="/request">
   {{ fields() }}
@@ -13,6 +26,7 @@
     {%- if seasons|length > 1 %}{{ t("request_all_n").replace("#", seasons|length|string) }}
     {%- elif soon %}{{ t("request_early") }}{% else %}{{ t("request") }}{% endif -%}
   </button>
+  {{ quality() }}
 </form>
 {% endmacro %}
 {% macro season_picker(look, open) %}
@@ -27,6 +41,7 @@
     {% endfor %}
     </div>
     <button class="button {{ look }}" type="submit" data-busy="{{ t('one_moment') }}">{{ t("request_seasons") }}</button>
+    {{ quality() }}
   </form>
 </details>
 {% endmacro %}
