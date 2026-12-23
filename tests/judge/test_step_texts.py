@@ -109,8 +109,14 @@ def test_d04_ui_text():
     assert ui_text("sign_in", "nl") == "Inloggen"
     assert ui_text("password", "nl") == "Wachtwoord"
     assert ui_text("movie", "nl") == "Film" and ui_text("series", "nl") == "Serie"
-    assert ui_text("requested_ok", "en") == "Requested. You can follow it here."
-    assert ui_text("requested_ok", "nl") == "Aangevraagd. Je kunt het hier volgen."
+    assert (
+        ui_text("requested_ok", "en")
+        == "Requested. Follow it here. When it is ready, you will find it in Jellyfin."
+    )
+    assert (
+        ui_text("requested_ok", "nl")
+        == "Aangevraagd. Je kunt het hier volgen. Als het klaar is, staat het in Jellyfin."
+    )
     assert ui_text("try_again", "nl") == (
         "De bibliotheek antwoordt nu niet. Probeer het over een minuut opnieuw."
     )

@@ -9,6 +9,11 @@
   <form class="searchbar" method="get" action="/search" role="search">
     <input type="search" name="q" value="{{ query or '' }}" maxlength="100" autocomplete="off" placeholder="{{ t('search_placeholder') }}" aria-label="{{ t('search_placeholder') }}">
   </form>
-  <form class="signout" method="post" action="/logout"><button type="submit" class="button ghost">{{ t("sign_out") }} <span class="who">({{ username }})</span></button></form>
 </header>
+{% endblock %}
+{% block footer %}
+<footer class="foot">
+  <span class="muted">{{ t("signed_in_as") }} {{ username }}</span>
+  <form method="post" action="/logout"><button type="submit" class="button ghost">{{ t("sign_out") }}</button></form>
+</footer>
 {% endblock %}

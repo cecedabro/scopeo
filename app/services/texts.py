@@ -32,8 +32,8 @@ _UI = {
     "sign_in": ("Sign in", "Inloggen"),
     "password": ("Password", "Wachtwoord"),
     "requested_ok": (
-        "Requested. You can follow it here.",
-        "Aangevraagd. Je kunt het hier volgen.",
+        "Requested. Follow it here. When it is ready, you will find it in Jellyfin.",
+        "Aangevraagd. Je kunt het hier volgen. Als het klaar is, staat het in Jellyfin.",
     ),
     "nothing_found": (
         "Nothing found. Try another spelling.",
@@ -141,7 +141,7 @@ _UI.update(
         "series_plural": ("Series", "Series"),
         "everything": ("Everything", "Alles"),
         "hide_available": ("Hide what I can already watch", "Verberg wat ik al kan kijken"),
-        "choose_seasons": ("Choose seasons", "Kies seizoenen"),
+        "choose_seasons": ("Only some seasons", "Alleen bepaalde seizoenen"),
         "request_seasons": ("Request these seasons", "Vraag deze seizoenen aan"),
         "season": ("Season", "Seizoen"),
         "no_seasons": ("No seasons to choose yet.", "Nog geen seizoenen om te kiezen."),
@@ -152,8 +152,8 @@ _UI.update(
         ),
         "pick_season": ("Choose at least one season.", "Kies minstens een seizoen."),
         "quota": (
-            "Seerr says no. You may have used up your requests for now.",
-            "Seerr weigert. Misschien zijn je aanvragen voor nu op.",
+            "That did not work. You may have used up your requests for now. Ask Cédric.",
+            "Dat lukte niet. Misschien zijn je aanvragen voor nu op. Vraag het Cédric.",
         ),
         "request_failed": (
             "Could not send the request. It may already exist. Check your requests.",
@@ -165,7 +165,7 @@ _UI.update(
 _ERRORS = {
     "Wrong username or password.": "Onjuiste gebruikersnaam of wachtwoord.",
     "Too many attempts. Try again in a few minutes.": "Te veel pogingen. Probeer het over een paar minuten opnieuw.",
-    "Seerr is not reachable right now. Try again later.": "Seerr is nu niet bereikbaar. Probeer het later.",
+    "Seerr is not reachable right now. Try again later.": "Inloggen lukt nu even niet. Probeer het later opnieuw.",
 }
 
 
@@ -240,6 +240,14 @@ _UI.update(
             "Cédric still has to approve this.",
             "Cédric moet dit nog goedkeuren.",
         ),
+        "hint_ready": ("You can find it in Jellyfin.", "Je vindt hem in Jellyfin."),
+        "lead": (
+            "Search for a film or series, or pick one below. We add it to Jellyfin for you.",
+            "Zoek een film of serie, of kies er hieronder een. Wij zetten hem voor je in Jellyfin.",
+        ),
+        "one_moment": ("One moment…", "Een ogenblik…"),
+        "request_all": ("Request all seasons", "Alle seizoenen aanvragen"),
+        "signed_in_as": ("Signed in as", "Ingelogd als"),
         "find_something": ("Find something to watch", "Zoek iets om te kijken"),
     }
 )

@@ -81,9 +81,12 @@ class SeerrClient:
             params["requestedBy"] = seerr_user_id
         return self.get("/api/v1/request", cookie, params=params)
 
-    def media_details(self, cookie: str, tmdb_id: int, media_type: str) -> dict:
+    def media_details(
+        self, cookie: str, tmdb_id: int, media_type: str, language: str | None = None
+    ) -> dict:
         kind = "movie" if media_type == "movie" else "tv"
-        return self.get(f"/api/v1/{kind}/{tmdb_id}", cookie)
+        params = {"language": language} if language else None
+        return self.get(f"/api/v1/{kind}/{tmdb_id}", cookie, params=params)
 
     def discover(self, cookie: str, section: str) -> dict:
         """section: "trending", "movies" or "tv"."""

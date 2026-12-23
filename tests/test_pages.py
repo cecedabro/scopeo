@@ -309,3 +309,25 @@ def test_title_page_shows_download_progress_or_why_there_is_none(signed_in):
 def test_search_page_has_one_visible_search_box(signed_in):
     client, _ = signed_in
     assert client.get("/search", params={"q": "dune"}).text.count('type="search"') == 1
+
+
+def test_icon_is_the_only_file_open_without_a_cookie(client):
+    assert client.get("/static/icon.png").headers["content-type"] == "image/png"
+    for path in ("/static/style.css", "/static/app.js", "/static/icon.png/", "/static/"):
+        assert client.get(path).status_code == 404
+
+
+def test_dutch_title_page_has_a_dutch_description_and_the_library_title(signed_in):
+    client, state = signed_in
+    state["tv"] = {"name": "Severance", "overview": "Work.", "genres": [{"name": "Drama"}]}
+    client.get("/title/tv/95396", headers={"accept-language": "nl"})
+    details = [c for c in state["calls"] if c[1] == "/api/v1/tv/95396"]
+    assert [c[2] for c in details] == [{}, {"language": "nl"}]
+    client.get("/title/tv/95396")
+    assert len([c for c in state["calls"] if c[1] == "/api/v1/tv/95396"]) == 3
+
+
+def test_series_button_says_all_seasons(signed_in):
+    client, state = signed_in
+    state["tv"] = {"name": "Severance", "seasons": [{"seasonNumber": 1, "episodeCount": 9}]}
+    assert "Request all seasons" in client.get("/title/tv/95396").text

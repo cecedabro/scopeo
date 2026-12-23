@@ -83,6 +83,17 @@
     });
   }
 
+  // --- a tapped button answers at once, and cannot be tapped twice ---
+  document.addEventListener("submit", function (event) {
+    var button = event.target.querySelector("button[data-busy]");
+    if (!button || event.defaultPrevented) return;
+    button.textContent = button.dataset.busy;
+    button.disabled = true;
+  });
+  addEventListener("pageshow", function (event) {
+    if (event.persisted) location.reload(); // back button: show the status of now
+  });
+
   // --- status that refreshes itself ---
   function refresh() {
     var old = document.querySelector("[data-live]");

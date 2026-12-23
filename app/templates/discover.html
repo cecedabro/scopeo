@@ -1,8 +1,9 @@
 {% extends "_app.html" %}
 {% from "_cards.html" import grid with context %}
 {% block body %}
+<p class="lead">{{ t("lead") }}</p>
 {% for name, items in sections %}
-<section>
+<section class="shelf">
   <h2>{{ t(name) }}</h2>
   {{ grid(items) }}
 </section>

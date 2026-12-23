@@ -1,5 +1,6 @@
 """Search, request and "my requests" pages. All data comes from Seerr as the signed-in user."""
 
+from dataclasses import replace
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -8,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.clients import seerr_parse
 from app.clients.seerr import SeerrClient, SeerrError, SeerrForbidden, SeerrSessionExpired
-from app.clients.types import MyRequest
+from app.clients.types import Details, MyRequest
 from app.db import get_db
 from app.models import Device
 from app.services import devices, filters, inputs, labels, present, seasons, texts
@@ -168,6 +169,23 @@ def _title_progress(raw: dict, tmdb_id: int, media_type: str, title: str):
     return labels.merge_rows([req], {tmdb_id: title})[0]
 
 
+def _in_dutch(seerr: SeerrClient, cookie: str, details: Details) -> Details:
+    """Description and genres in Dutch where they exist. The title stays as Jellyfin shows it."""
+    try:
+        raw = seerr.media_details(cookie, details.tmdb_id, details.media_type, "nl")
+    except SeerrError:
+        return details
+    dutch = seerr_parse.parse_details(raw, details.tmdb_id, details.media_type)
+    if dutch is None or not dutch.overview:
+        return details
+    return replace(
+        details,
+        overview=dutch.overview,
+        tagline=dutch.tagline,
+        genres=dutch.genres or details.genres,
+    )
+
+
 @router.get("/title/{media_type}/{tmdb_id}")
 def title_page(
     request: Request,
@@ -192,6 +210,8 @@ def title_page(
     details = seerr_parse.parse_details(raw, tmdb, kind)
     if details is None:
         return _problem(request, device, 502)
+    if language(request) == "nl":
+        details = _in_dutch(seerr, cookie, details)
     return render(
         request,
         "title.html",

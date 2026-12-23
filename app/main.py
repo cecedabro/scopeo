@@ -23,7 +23,8 @@ app.include_router(gate_routes.router)
 app.include_router(pages.router)
 app.include_router(media.router)
 
-OPEN_PATHS = {("POST", "/_r"), ("GET", "/healthz")}
+# The icon is open because a phone may fetch it without the cookie when making a home screen icon.
+OPEN_PATHS = {("POST", "/_r"), ("GET", "/healthz"), ("GET", "/static/icon.png")}
 
 
 @app.middleware("http")

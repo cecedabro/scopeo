@@ -1,7 +1,7 @@
 /* The only stylesheet. Every colour, size and radius is a token in :root; rules below use the tokens.
    Templates carry class names only (tests/test_style.py checks both). */
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --bg: #0f1117;
   --surface: #181b24;
   --surface-2: #232735;
@@ -39,7 +39,7 @@
   --poster-min: 8.5rem;
   --thumb-width: 3.5rem;
   --detail-poster: 14rem;
-  --detail-poster-small: 9rem;
+  --detail-poster-small: 6.5rem;
   --backdrop-height: 20rem;
   --bar-height: 0.5rem;
   --tap: 2.75rem;
@@ -47,21 +47,8 @@
   --speed: 0.15s;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f6f7fb;
-    --surface: #ffffff;
-    --surface-2: #eceef6;
-    --border: #dadde8;
-    --text: #171a24;
-    --text-muted: #5b6275;
-    --good: #12855a;
-    --busy: #94640a;
-    --bad: #c23535;
-    --wait: #5b6275;
-    --scrim: rgb(246 247 251 / 0.82);
-  }
-}
+/* Pages fade into each other where the browser can; nothing happens where it cannot. */
+@view-transition { navigation: auto; }
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: var(--text-md)/1.55 var(--font); }
@@ -82,8 +69,8 @@ img { display: block; max-width: 100%; }
 .tabs a[aria-current="page"], .tabs a:hover { background: var(--surface-2); color: var(--text); }
 .searchbar { flex: 1 1 14rem; }
 .searchbar input { border-radius: var(--radius-pill); }
-.signout { margin-left: auto; }
-.who { margin-left: var(--space-1); }
+.foot { display: flex; align-items: center; justify-content: space-between; max-width: var(--page-width); margin: var(--space-6) auto 0; padding: var(--space-3) var(--space-4); border-top: var(--line) solid var(--border); }
+.lead { margin: var(--space-2) 0 0; color: var(--text-muted); }
 
 input[type="search"], input[type="password"], select { width: 100%; min-height: var(--tap); padding: var(--space-2) var(--space-4); font: inherit; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius); }
 input[type="checkbox"] { width: var(--space-4); height: var(--space-4); margin: 0 var(--space-2) 0 0; accent-color: var(--accent); }
@@ -94,6 +81,8 @@ input[type="checkbox"] { width: var(--space-4); height: var(--space-4); margin: 
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: var(--space-2) var(--space-5); font: inherit; font-weight: 600; text-decoration: none; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); cursor: pointer; transition: background var(--speed); }
 .button:hover { border-color: var(--accent); }
+.button:active, .card:active .poster, .row:active { transform: scale(0.97); }
+.button:disabled { opacity: 0.6; cursor: default; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .button.primary:hover { background: var(--accent-strong); }
 .button.ghost { background: transparent; font-weight: 400; color: var(--text-muted); }
@@ -113,12 +102,16 @@ input[type="checkbox"] { width: var(--space-4); height: var(--space-4); margin: 
 
 .progress { display: grid; gap: var(--space-2); justify-items: start; }
 .page[aria-busy="true"] { opacity: 0.6; transition: opacity var(--speed); }
-.detail { position: relative; }
 .backdrop { width: 100%; height: var(--backdrop-height); object-fit: cover; border-radius: var(--radius); mask-image: linear-gradient(currentColor 40%, transparent); }
-.detail-body { display: flex; flex-wrap: wrap; gap: var(--space-5); margin-top: var(--space-4); }
-.detail-body > div { flex: 1 1 18rem; }
-.detail-poster { width: var(--detail-poster); height: auto; align-self: flex-start; border-radius: var(--radius); margin: 0 auto; }
-.facts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.detail { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; grid-template-areas: "poster head" "poster action" "poster text"; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
+.detail-poster { grid-area: poster; width: var(--detail-poster); height: auto; border-radius: var(--radius); }
+.detail-head { grid-area: head; min-width: 0; }
+.detail-head h1 { margin-bottom: var(--space-2); }
+.detail-action { grid-area: action; }
+.detail-text { grid-area: text; }
+.seasons { margin-top: var(--space-3); }
+.seasons summary { min-height: var(--tap); padding: var(--space-2) 0; cursor: pointer; color: var(--text-muted); }
+.facts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tagline { font-style: italic; color: var(--text-muted); }
 .season-list { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); margin-bottom: var(--space-3); }
 
@@ -150,15 +143,17 @@ progress::-moz-progress-bar { background: var(--accent); }
 @media (max-width: 40rem) {
   .topbar { gap: var(--space-2) var(--space-1); padding: var(--space-2) var(--space-3); }
   .tabs a { padding: var(--space-1) var(--space-2); font-size: var(--text-sm); white-space: nowrap; }
-  .signout .button { min-height: 0; padding: var(--space-1); white-space: nowrap; font-size: var(--text-sm); border: 0; }
-  .signout .who { display: none; }
-  .searchbar { order: 4; flex-basis: 12rem; }
-  .signout { order: 5; margin-left: 0; }
+  .searchbar { flex-basis: 100%; }
   .flag { left: var(--space-1); bottom: var(--space-1); padding: 0 var(--space-1); font-size: var(--text-xs); white-space: nowrap; }
   .page { padding: var(--space-3); }
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .card-title { font-size: var(--text-sm); }
   .chip { display: none; }
   .backdrop { height: auto; aspect-ratio: 16 / 9; }
-  .detail-poster { width: var(--detail-poster-small); margin: 0; }
+  .shelf .grid { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3); scroll-padding: var(--space-3); }
+  .shelf .grid > li { flex: 0 0 38%; min-width: 0; scroll-snap-align: start; }
+  .detail { grid-template-columns: var(--detail-poster-small) 1fr; grid-template-rows: none; grid-template-areas: "poster head" "action action" "text text"; gap: var(--space-4) var(--space-3); }
+  .detail-poster { width: 100%; }
+  .detail-head h1 { font-size: var(--text-lg); }
+  .detail-action .button { width: 100%; }
 }

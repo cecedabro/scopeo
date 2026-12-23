@@ -78,7 +78,7 @@ _title, _text, _hint = _TEXT["en"]["locked"]
 BLANK_BODY = (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">'
     '<meta name="viewport" content="width=device-width, initial-scale=1">'
-    '<meta name="robots" content="noindex"><meta name="color-scheme" content="dark light">'
+    '<meta name="robots" content="noindex"><meta name="color-scheme" content="dark">'
     f"<title>Scopeo</title><style>{_STYLE}</style></head><body>"
     '<main class="center"><div class="panel"><p class="brand">Scopeo</p>'
     f'<h1 id="title">{_title}</h1><p id="text">{_text}</p><p class="muted" id="hint">{_hint}</p>'
