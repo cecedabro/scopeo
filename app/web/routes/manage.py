@@ -11,13 +11,13 @@ from sqlalchemy.orm import Session
 
 from app.clients import seerr_parse
 from app.clients.arr import ArrError
-from app.clients.seerr import SeerrClient, SeerrError, SeerrSessionExpired
+from app.clients.seerr import SeerrClient, SeerrError, SeerrMissing, SeerrSessionExpired
 from app.db import get_db
 from app.models import Device
 from app.services import audit, devices, inputs, removal
 from app.web.deps import Keys, get_keys, get_seerr, require_device
 from app.web.page import render
-from app.web.routes.media import problem, signed_out
+from app.web.routes.media import UNAVAILABLE, known_card, problem, signed_out
 
 router = APIRouter()
 log = logging.getLogger("scopeo.manage")
@@ -29,9 +29,16 @@ class Refused(Exception):
     pass
 
 
+class Gone(Exception):
+    """The request does not exist any more, for example after going back to a page already answered."""
+
+
 def _own_request(seerr: SeerrClient, cookie: str, device: Device, request_id: int) -> dict:
     """The request, only when this person made it."""
-    raw = seerr.get(f"/api/v1/request/{request_id}", cookie)
+    try:
+        raw = seerr.get(f"/api/v1/request/{request_id}", cookie)
+    except SeerrMissing:
+        raise Gone from None
     owner = (raw.get("requestedBy") or {}).get("id")
     if owner is None or owner != device.user.seerr_user_id:
         raise Refused
@@ -69,7 +76,8 @@ def remove_request(
         mine = _own_request(seerr, cookie, device, request_id)
         media, kind = mine["media"], mine["type"]
         tmdb, ready = media["tmdbId"], media.get("status") == 5
-        name, _ = _title(seerr, cookie, tmdb, kind)
+        card = known_card(seerr, cookie, kind, tmdb)
+        name = card.title if card else ""
         if request.method == "GET":
             return render(
                 request,
@@ -96,11 +104,13 @@ def remove_request(
         keys.seerr.request("DELETE", f"/api/v1/request/{request_id}", "")
     except SeerrSessionExpired:
         return signed_out(db, device)
+    except Gone:
+        return RedirectResponse("/requests", status_code=303)
     except Refused:
         return problem(request, device, 403, "bad_request", "/requests")
     except (SeerrError, ArrError) as exc:
         log.warning("removing request %s failed: %s", request_id, exc)
-        return problem(request, device, 502, "remove_failed", "/requests")
+        return problem(request, device, UNAVAILABLE, "remove_failed", "/requests")
     audit.log(db, "request_removed", device.user.username, f"{kind} {tmdb} {name}")
     db.commit()
     return RedirectResponse(
@@ -166,7 +176,7 @@ def delete_title(
         return problem(request, device, 403, "bad_request", back)
     except (SeerrError, ArrError) as exc:
         log.warning("deleting %s %s failed: %s", kind, tmdb, exc)
-        return problem(request, device, 502, "remove_failed", back)
+        return problem(request, device, UNAVAILABLE, "remove_failed", back)
     audit.log(db, "title_deleted", device.user.username, f"{kind} {tmdb} {name}")
     db.commit()
     threading.Thread(target=_forget_later, args=(keys, tmdb, kind), daemon=True).start()

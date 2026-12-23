@@ -49,7 +49,7 @@
 <article>
   {% if item.backdrop_url %}<img class="backdrop" src="{{ item.backdrop_url }}" alt="">{% endif %}
   <div class="detail">
-    {% if item.poster_url %}<img class="detail-poster" src="{{ item.poster_url }}" alt="" width="342" height="513">{% endif %}
+    {% if item.poster_url %}<img class="detail-poster" data-title="/title/{{ item.media_type }}/{{ item.tmdb_id }}" src="{{ item.poster_url }}" alt="" width="342" height="513">{% endif %}
     <div class="detail-head">
       <h1>{{ item.title }} {% if item.year %}<span class="muted">({{ item.year }})</span>{% endif %}</h1>
       {% if item.dutch_title %}<p class="muted">{{ item.dutch_title }}</p>{% endif %}

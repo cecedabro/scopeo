@@ -176,7 +176,7 @@ def test_series_without_any_file_is_taken_out():
 def test_failure_keeps_the_request_so_it_can_be_tried_again(world):
     del world.requests[41]
     world.arr_down = True
-    assert post(world, "/requests/40/remove").status_code == 502 and world.did == []
+    assert post(world, "/requests/40/remove").status_code == 503 and world.did == []
 
 
 def make_admin(db):
@@ -260,3 +260,10 @@ def test_icon_under_the_names_iphones_try(client):
             r = getattr(client, method)(path)
             assert (r.status_code, r.headers["content-type"]) == (200, "image/png")
     assert "apple-touch-icon" in client.get("/").text
+
+
+def test_cancel_page_of_a_request_that_is_gone(world):
+    """Going back to it after cancelling: just the list, no error."""
+    r = world.client.get("/requests/9999/remove", follow_redirects=False)
+    assert (r.status_code, r.headers["location"]) == (303, "/requests")
+    assert world.did == []

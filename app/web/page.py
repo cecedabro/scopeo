@@ -7,13 +7,14 @@ from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
 from app.services import present, texts
-from app.web.responses import TEMPLATES_DIR
+from app.web.responses import STATIC_VERSION, TEMPLATES_DIR
 
 LANGUAGE_COOKIE = "scopeo_language"  # set by the flag at the top; else the browser decides
 LANGUAGES = (("nl", "nl", "Nederlands"), ("en", "gb", "English"))  # code, flag, name
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals.update(
+    static=lambda name: f"/static/{name}?v={STATIC_VERSION}",
     badge_class=present.badge_class,
     label_hint=present.label_hint,
     result_action=present.result_action,

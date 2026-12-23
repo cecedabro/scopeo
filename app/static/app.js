@@ -1,16 +1,23 @@
-/* Live search and self-refreshing status. The pages work without it (forms and links are plain HTML):
-   this fetches the same pages and swaps in the part that changed. */
+/* Instant pages, live search and self-refreshing status. The site works without it (forms and links are
+   plain HTML): this fetches the same pages and swaps in the part that changed. Forms still load normally,
+   and that also empties everything remembered here, so nothing old is shown after a change. */
 (function () {
   "use strict";
   var SEARCH_DELAY = 300; // ms after the last key
   var SUGGEST_DELAY = 80;
   var REFRESH_BUSY = 5000; // ms, while something is on its way; Seerr updates as often
   var REFRESH_IDLE = 15000;
+  var KEEP = 5 * 60000; // how long a page fetched ahead may be shown; its status is refreshed at once
+  var AHEAD = 12; // titles fetched ahead per screen, one after the other
+
+  function parse(html) {
+    return new DOMParser().parseFromString(html, "text/html");
+  }
 
   function getPage(url, signal) {
     return fetch(url, { credentials: "same-origin", signal: signal }).then(function (r) {
       return r.text().then(function (html) {
-        return { response: r, doc: new DOMParser().parseFromString(html, "text/html") };
+        return { response: r, html: html, doc: parse(html) };
       });
     });
   }
@@ -35,32 +42,262 @@
   function show(url) {
     if (running) running.abort();
     var mine = (running = new AbortController());
+    turn += 1; // a page still on its way must not replace these results
     document.querySelector("main").setAttribute("aria-busy", "true");
     getPage(url, mine.signal)
       .then(function (page) {
         if (mine.signal.aborted) return;
-        var fresh = page.doc.querySelector("main.page");
-        if (!page.response.ok || !fresh) {
+        if (!page.response.ok || !page.doc.querySelector(".topbar")) {
           location.assign(url); // signed out or an error: show that page itself
           return;
         }
-        document.querySelector("main").replaceWith(fresh);
-        document.querySelector(".tabs").replaceWith(page.doc.querySelector(".tabs"));
-        if (location.pathname === "/search") history.replaceState(null, "", url);
-        else history.pushState(null, "", url);
+        remember(url, Promise.resolve(page.html));
+        if (location.pathname !== "/search") leave(url);
+        else history.replaceState({}, "", url);
+        swap(page.doc);
         scrollTo(0, 0);
-        prepare();
       })
       .catch(function (error) {
         if (error.name !== "AbortError") location.assign(url);
       });
   }
 
+  // --- instant pages ---
+  var PAGES = /^\/(discover|requests|account|search|genre|title)(\/|$)/;
+  var pages = new Map(); // address -> {at, html (a promise)}: fetched ahead
+  var left = new Map(); // address -> the parts of a page we left, for going back
+  var turn = 0;
+  var calm = matchMedia("(prefers-reduced-motion: reduce)");
+  history.scrollRestoration = "manual";
+
+  function here() {
+    return location.pathname + location.search;
+  }
+
+  function put(map, key, value, most) {
+    map.delete(key);
+    map.set(key, value);
+    if (map.size > most) map.delete(map.keys().next().value);
+  }
+
+  function remember(url, html) {
+    put(pages, url, { at: Date.now(), html: html }, 60);
+  }
+
+  function load(url) {
+    var known = pages.get(url);
+    if (known && Date.now() - known.at < KEEP) return known;
+    var html = fetch(url, { credentials: "same-origin" }).then(function (r) {
+      if (!r.ok || r.redirected) throw new Error("open it normally");
+      return r.text();
+    });
+    html.catch(function () {
+      pages.delete(url);
+    });
+    remember(url, html);
+    return pages.get(url);
+  }
+
+  // Put another page's parts in place. The bar itself stays, so nothing flashes.
+  function swap(from) {
+    [".tabs", ".tools", "main"].forEach(function (part) {
+      document.querySelector(part).replaceWith(from.querySelector(part));
+    });
+    prepare();
+    planRefresh();
+    lookAhead();
+  }
+
+  // Remember this page as it is now, and make `url` the address.
+  function leave(url) {
+    var strips = Array.from(document.querySelectorAll(".strip"));
+    put(left, here(), {
+      at: Date.now(),
+      box: box.value,
+      parts: [".tabs", ".tools", "main"].map(function (p) {
+        return document.querySelector(p);
+      }),
+    }, 20);
+    history.replaceState({ y: scrollY, x: strips.map(function (e) { return e.scrollLeft; }) }, "");
+    history.pushState({}, "", url);
+  }
+
+  function restore(state) {
+    document.querySelectorAll(".strip").forEach(function (e, i) {
+      e.scrollLeft = (state.x || [])[i] || 0;
+    });
+    scrollTo(0, state.y || 0);
+  }
+
+  function onScreen(e) {
+    var r = e.getBoundingClientRect();
+    return r.width && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  }
+
+  // The poster of `path` on this page: the big one on the title's own page, else the one on its card.
+  function posterOf(path) {
+    var big = document.querySelector(".detail-poster");
+    if (big && big.dataset.title === path) return big;
+    return Array.from(document.querySelectorAll('a.card[href="' + CSS.escape(path) + '"] .poster')).find(onScreen);
+  }
+
+  // Do `change` with a short fade; the poster of the title we go to or come from moves along.
+  function paint(path, still, change) {
+    if (still || calm.matches || !document.startViewTransition) return change();
+    var title = [path, location.pathname].find(function (p) {
+      return p.indexOf("/title/") === 0;
+    });
+    var named = [];
+    function name() {
+      var poster = title && posterOf(title);
+      if (!poster || !onScreen(poster)) return;
+      poster.style.viewTransitionName = "poster";
+      named.push(poster);
+    }
+    function clear() {
+      named.splice(0).forEach(function (e) {
+        e.style.viewTransitionName = "";
+      });
+    }
+    name();
+    var moving = document.startViewTransition(function () {
+      clear();
+      change();
+      name();
+    });
+    moving.ready.catch(function () {}); // skipped by a next tap: the page is there all the same
+    moving.finished.finally(clear);
+  }
+
+  function go(url, how) {
+    var mine = (turn += 1);
+    if (running) running.abort();
+    clearTimeout(timer);
+    closeSuggestions();
+    var page = load(url);
+    var slow = setTimeout(function () {
+      if (mine === turn) document.querySelector("main").setAttribute("aria-busy", "true");
+    }, 120);
+    page.html
+      .then(function (html) {
+        clearTimeout(slow);
+        if (mine !== turn) return;
+        document.querySelector("main").removeAttribute("aria-busy");
+        var doc = parse(html);
+        if (!doc.querySelector(".topbar")) return location.assign(url);
+        var path = url.split("?")[0];
+        paint(path, how.still, function () {
+          if (how.push && url !== here()) leave(url);
+          box.value = doc.querySelector(".searchbar input").value;
+          swap(doc);
+          restore(how.state || {});
+          var main = document.querySelector("main");
+          main.tabIndex = -1;
+          main.focus({ preventScroll: true });
+        });
+        if (Date.now() - page.at > REFRESH_BUSY) refresh();
+      })
+      .catch(function () {
+        clearTimeout(slow);
+        if (mine !== turn) return;
+        if (url === here()) location.reload();
+        else location.assign(url);
+      });
+  }
+
+  function goBack(event) {
+    var url = here();
+    var state = event.state || {};
+    var page = left.get(url);
+    if (!PAGES.test(location.pathname)) return location.reload();
+    if (!page || Date.now() - page.at > KEEP) {
+      return go(url, { state: state, still: event.hasUAVisualTransition });
+    }
+    turn += 1;
+    if (running) running.abort();
+    closeSuggestions();
+    // The address has changed already, the page has not: find its poster by the big one.
+    var big = document.querySelector(".detail-poster");
+    var path = big ? big.dataset.title : location.pathname;
+    paint(path, event.hasUAVisualTransition, function () {
+      box.value = page.box;
+      [".tabs", ".tools", "main"].forEach(function (part, i) {
+        document.querySelector(part).replaceWith(page.parts[i]);
+      });
+      document.querySelector("main").removeAttribute("aria-busy");
+      restore(state);
+      prepare();
+      planRefresh();
+      lookAhead();
+    });
+    refresh();
+  }
+
+  function pageLink(event) {
+    var a = event.target.closest && event.target.closest("a[href]");
+    if (!a || a.target || a.origin !== location.origin || !PAGES.test(a.pathname)) return null;
+    return a.pathname + a.search;
+  }
+
+  // A finger on a link, or a mouse resting on it: start now, the tap itself comes later.
+  function hurry(url) {
+    load(url)
+      .html.then(function (html) {
+        var picture = /class="backdrop" src="([^"]+)"/.exec(html);
+        if (picture) new Image().src = picture[1];
+      })
+      .catch(function () {}); // the tap will show what is wrong
+  }
+  var resting = null;
+  document.addEventListener("pointerdown", function (event) {
+    var url = event.button === 0 && pageLink(event);
+    if (url) hurry(url);
+  });
+  document.addEventListener("pointerover", function (event) {
+    clearTimeout(resting);
+    var url = event.pointerType === "mouse" && pageLink(event);
+    if (url) resting = setTimeout(hurry, 60, url);
+  });
+
+  // When the page is quiet: the two tabs, then the titles on screen, one at a time.
+  var quiet = null;
+  var waiting = [];
+  var fetching = false;
+  function lookAhead() {
+    clearTimeout(quiet);
+    waiting = [];
+    var net = navigator.connection;
+    if (!box || (net && (net.saveData || /2g/.test(net.effectiveType || "")))) return;
+    quiet = setTimeout(function () {
+      var links = Array.from(document.querySelectorAll("main a.card, main a.row")).filter(onScreen);
+      waiting = Array.from(document.querySelectorAll(".tabs a")).concat(links.slice(0, AHEAD));
+      next();
+    }, 400);
+  }
+  function next() {
+    if (fetching || document.hidden) return;
+    var a = waiting.shift();
+    if (!a) return;
+    var url = a.pathname + a.search;
+    if (url === here() || pages.has(url)) return next();
+    fetching = true;
+    load(url)
+      .html.catch(function () {
+        waiting = []; // signed out or a problem: do not go on asking
+      })
+      .then(function () {
+        fetching = false;
+        next();
+      });
+  }
+  document.addEventListener("scroll", lookAhead, { capture: true, passive: true });
+
   // --- titles under the box while typing ---
   var suggestTimer = null;
   var suggesting = null;
 
   function closeSuggestions() {
+    if (!bar) return;
     clearTimeout(suggestTimer);
     if (suggesting) suggesting.abort();
     var list = bar.querySelector(".suggest");
@@ -125,13 +362,11 @@
       closeSuggestions();
       search();
     });
-    addEventListener("popstate", function () {
-      location.reload();
-    });
+    addEventListener("popstate", goBack);
   }
 
   document.addEventListener("click", function (event) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey) return; // opens a new tab: leave it
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; // opens a new tab: leave it
     var filter = event.target.closest(".filters a");
     var more = event.target.closest("[data-more]");
     var slide = event.target.closest("[data-slide]");
@@ -144,6 +379,9 @@
     } else if (slide) {
       var strip = slide.closest(".shelf").querySelector(".strip");
       strip.scrollBy({ left: slide.dataset.slide * strip.clientWidth * 0.8, behavior: "smooth" });
+    } else if (box && !event.defaultPrevented && pageLink(event)) {
+      event.preventDefault();
+      go(pageLink(event), { push: true });
     }
   });
 
@@ -201,7 +439,7 @@
     button.disabled = true;
   });
   addEventListener("pageshow", function (event) {
-    if (event.persisted) location.reload(); // back button: show the status of now
+    if (event.persisted) location.reload(); // back to before a form was sent: show how it is now
   });
 
   // --- status that refreshes itself ---
@@ -232,15 +470,24 @@
     return getPage(location.href)
       .then(function (page) {
         var fresh = page.doc.querySelector("[data-live]");
-        if (page.response.ok && fresh && old.isConnected) update(old, fresh);
+        if (!page.response.ok || !fresh || !old.isConnected) return;
+        update(old, fresh);
+        remember(here(), Promise.resolve(page.html));
       })
       .catch(function () {}); // offline for a moment: the next round tries again
   }
-  (function again() {
+  var refreshing = null;
+  function planRefresh() {
+    clearTimeout(refreshing);
     var busy = document.querySelector("[data-live] [data-moving]");
-    setTimeout(function () {
-      refresh().then(again);
+    refreshing = setTimeout(function () {
+      refresh().then(planRefresh);
     }, busy ? REFRESH_BUSY : REFRESH_IDLE);
-  })();
-  document.addEventListener("visibilitychange", refresh);
+  }
+  document.addEventListener("visibilitychange", function () {
+    refresh();
+    next();
+  });
+  planRefresh();
+  lookAhead();
 })();

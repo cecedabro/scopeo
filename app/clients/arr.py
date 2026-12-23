@@ -3,6 +3,8 @@ so nothing else in Scopeo may use this, and every caller first checks who is ask
 
 import httpx
 
+from app.clients.seerr import TLS
+
 
 class ArrError(Exception):
     """Radarr or Sonarr could not be reached or refused."""
@@ -19,7 +21,9 @@ class ArrClient:
 
     def _call(self, method: str, path: str, **kw):
         try:
-            with httpx.Client(base_url=self._base, timeout=20.0, transport=self._transport) as c:
+            with httpx.Client(
+                base_url=self._base, timeout=20.0, transport=self._transport, verify=TLS
+            ) as c:
                 r = c.request(method, f"/api/v3{path}", headers={"X-Api-Key": self._key}, **kw)
         except httpx.HTTPError as exc:
             raise ArrError(f"{self.kind}: not reachable") from exc

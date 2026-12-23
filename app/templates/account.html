@@ -12,7 +12,7 @@
   <form class="languages" method="post" action="/language">
     <input type="hidden" name="back" value="/account">
     {% for code, flag, name in languages %}
-    <button class="button" name="to" value="{{ code }}"{% if code == lang %} aria-current="true"{% endif %}><img class="flag-icon" src="/static/{{ flag }}.svg" alt="" width="24" height="16"> {{ name }}</button>
+    <button class="button" name="to" value="{{ code }}"{% if code == lang %} aria-current="true"{% endif %}><img class="flag-icon" src="{{ static(flag ~ '.svg') }}" alt="" width="24" height="16"> {{ name }}</button>
     {% endfor %}
   </form>
 </section>

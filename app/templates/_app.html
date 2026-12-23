@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block header %}
 <header class="topbar">
-  <a class="brand" href="/discover" aria-label="Scopeo"><img src="/static/icon.png" alt="" width="32" height="32"><span>Scopeo</span></a>
+  <a class="brand" href="/discover" aria-label="Scopeo"><img src="{{ static('icon.png') }}" alt="" width="32" height="32"><span>Scopeo</span></a>
   <nav class="tabs">
     <a href="/discover"{% if active == "discover" %} aria-current="page"{% endif %}>{{ t("discover") }}</a>
     <a href="/requests"{% if active == "requests" %} aria-current="page"{% endif %}>{{ t("your_requests") }}</a>
@@ -12,9 +12,9 @@
   <div class="tools">
     <form method="post" action="/language" data-language>
       <input type="hidden" name="back" value="{{ here }}">
-      <button class="tool" name="to" value="{{ 'en' if lang == 'nl' else 'nl' }}" aria-label="{{ t('switch_language') }}" title="{{ t('switch_language') }}"><img class="flag-icon" src="/static/{{ 'nl' if lang == 'nl' else 'gb' }}.svg" alt="" width="24" height="16"></button>
+      <button class="tool" name="to" value="{{ 'en' if lang == 'nl' else 'nl' }}" aria-label="{{ t('switch_language') }}" title="{{ t('switch_language') }}"><img class="flag-icon" src="{{ static(('nl' if lang == 'nl' else 'gb') ~ '.svg') }}" alt="" width="24" height="16"></button>
     </form>
-    <a class="tool" href="/account" aria-label="{{ t('account') }}" title="{{ t('account') }}"{% if active == "account" %} aria-current="page"{% endif %}><img src="/static/person.svg" alt="" width="24" height="24"></a>
+    <a class="tool" href="/account" aria-label="{{ t('account') }}" title="{{ t('account') }}"{% if active == "account" %} aria-current="page"{% endif %}><img src="{{ static('person.svg') }}" alt="" width="24" height="24"></a>
   </div>
 </header>
 {% endblock %}

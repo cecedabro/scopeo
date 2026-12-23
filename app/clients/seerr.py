@@ -6,6 +6,10 @@ from urllib.parse import quote
 
 import httpx
 
+# Building this takes 30 to 70 ms, and every httpx.Client makes its own unless it is given one. The clients
+# themselves are not shared: they remember cookies, and those belong to one visitor.
+TLS = httpx.create_ssl_context()
+
 
 class SeerrError(Exception):
     """Seerr could not be reached or answered something unexpected."""
@@ -19,6 +23,10 @@ class SeerrForbidden(SeerrError):
     """Seerr refuses this action for this user (no permission, or the request quota is used up)."""
 
 
+class SeerrMissing(SeerrError):
+    """Seerr does not know this."""
+
+
 class SeerrSessionExpired(SeerrError):
     """The stored Seerr session is no longer accepted: the user must log in again."""
 
@@ -30,7 +38,11 @@ class SeerrClient:
 
     def _client(self) -> httpx.Client:
         return httpx.Client(
-            base_url=self._base, timeout=10.0, transport=self._transport, follow_redirects=False
+            base_url=self._base,
+            timeout=10.0,
+            transport=self._transport,
+            follow_redirects=False,
+            verify=TLS,
         )
 
     def login(self, username: str, password: str) -> tuple[dict, str]:
@@ -64,6 +76,8 @@ class SeerrClient:
             raise SeerrSessionExpired
         if r.status_code == 403:
             raise SeerrForbidden("Seerr refused")
+        if r.status_code == 404:
+            raise SeerrMissing("Seerr answered 404")
         if r.status_code >= 400:
             raise SeerrError(f"Seerr answered {r.status_code}")
         return r.json() if r.content else {}

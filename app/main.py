@@ -11,7 +11,7 @@ from app.db import SessionLocal
 from app.services import devices
 from app.web import gate
 from app.web.deps import NoDevice
-from app.web.responses import APP_DIR
+from app.web.responses import APP_DIR, STATIC_VERSION
 from app.web.routes import gate as gate_routes
 from app.web.routes import manage, media, pages, suggest
 
@@ -51,6 +51,10 @@ async def guard(request: Request, call_next):
         if device is None:
             return gate.blank()
     response = await call_next(request)
+    ours = request.query_params.get("v") == STATIC_VERSION
+    if ours and request.url.path.startswith("/static/") and response.status_code == 200:
+        # "private": in the visitor's browser, never at Cloudflare, or it would be served past the gate.
+        response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
     for key, value in gate.COMMON_HEADERS.items():
         response.headers.setdefault(key, value)
     response.headers.setdefault("Content-Security-Policy", gate.PAGE_CSP)

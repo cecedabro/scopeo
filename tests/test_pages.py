@@ -1,6 +1,8 @@
 """Search / request / my-requests pages with a fake Seerr (human-owned). They use the agent's helper
 functions, so they only run once the whole of loop B is done (task B10 is the last one)."""
 
+import re
+
 import httpx
 import pytest
 
@@ -205,7 +207,7 @@ def test_seerr_down_shows_friendly_error(signed_in):
     client, state = signed_in
     state["mode"] = "down"
     r = client.get("/requests")
-    assert r.status_code == 502 and "try again" in r.text.lower()
+    assert r.status_code == 503 and "try again" in r.text.lower()
 
 
 def test_pages_need_a_device(client):
@@ -300,7 +302,7 @@ def test_requests_link_to_their_page_and_refresh_themselves(signed_in):
     client, _ = signed_in
     body = client.get("/requests").text
     assert 'href="/title/movie/1"' in body and "data-live" in body
-    assert '<script src="/static/app.js" defer></script>' in body
+    assert '<script src="/static/app.js?v=' in body
     assert client.get("/static/app.js").status_code == 200
 
 
@@ -345,3 +347,16 @@ def test_series_button_says_all_seasons(signed_in):
     )
     state["tv"]["seasons"] = one + [{"seasonNumber": 2, "episodeCount": 9}]
     assert "Request all 2 seasons" in client.get("/title/tv/95396").text
+
+
+def test_browsers_keep_static_files_but_only_theirs(signed_in):
+    """Kept for good under an address that changes with the file, and never in Cloudflare's cache."""
+    client, _ = signed_in
+    address = re.search(r"/static/style\.css\?v=\w+", client.get("/discover").text)[0]
+    kept = client.get(address).headers["cache-control"]
+    assert "immutable" in kept and "private" in kept
+    assert client.get("/static/style.css").headers["cache-control"] == "no-store"
+    assert client.get("/static/style.css?v=old").headers["cache-control"] == "no-store"
+    client.cookies.clear()
+    locked = client.get(address)
+    assert locked.status_code == 404 and locked.headers["cache-control"] == "no-store"

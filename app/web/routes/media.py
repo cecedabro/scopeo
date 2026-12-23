@@ -34,6 +34,7 @@ from app.web.routes.suggest import known, warm
 router = APIRouter()
 MAX_PAGE = 500  # TMDB's own limit
 NEWEST = 12
+UNAVAILABLE = 503  # not 502 or 504: Cloudflare replaces those pages with its own
 DONE = ("cancelled", "removed", "deleted")  # what /requests can say was just done
 MANY_SEASONS = 5  # above this, choosing seasons is the main button instead of "all seasons"
 # name -> TMDB genre id for films, and for series (None: no such genre there)
@@ -78,7 +79,7 @@ def signed_out(db: Session, device: Device) -> RedirectResponse:
     return RedirectResponse("/", status_code=303)
 
 
-def _card(seerr: SeerrClient, cookie: str, media_type: str, tmdb_id: int):
+def known_card(seerr: SeerrClient, cookie: str, media_type: str, tmdb_id: int):
     """What a card or a request row shows of one title, or None when Seerr cannot say."""
     key = (media_type, tmdb_id)
     if key in _CARDS:
@@ -105,7 +106,7 @@ def _newest(seerr: SeerrClient, cookie: str) -> list[SearchResult]:
         return []
     keys = [(m["mediaType"], m["tmdbId"], m.get("status")) for m in items if m.get("tmdbId")]
     with ThreadPoolExecutor(6) as pool:
-        cards = list(pool.map(lambda k: _card(seerr, cookie, k[0], k[1]), keys))
+        cards = list(pool.map(lambda k: known_card(seerr, cookie, k[0], k[1]), keys))
     return [
         SearchResult(
             tmdb,
@@ -137,7 +138,7 @@ def my_requests(
         mine = [seerr_parse.parse_request(r) for r in raw.get("results", [])]
         titles, posters, soon = {}, {}, {}
         for req in mine:
-            card = _card(seerr, cookie, req.media_type, req.tmdb_id)
+            card = known_card(seerr, cookie, req.media_type, req.tmdb_id)
             if card:
                 titles[req.tmdb_id] = card.title
                 posters[(req.media_type, req.tmdb_id)] = card.poster
@@ -145,7 +146,7 @@ def my_requests(
     except SeerrSessionExpired:
         return signed_out(db, device)
     except SeerrError:
-        return problem(request, device, 502)
+        return problem(request, device, UNAVAILABLE)
     asked_at = {
         (m.media_type, m.tmdb_id): m.asked for m in sorted(mine, key=lambda m: m.request_id)
     }
@@ -205,7 +206,7 @@ def discover(
     except SeerrSessionExpired:
         return signed_out(db, device)
     except SeerrError:
-        return problem(request, device, 502)
+        return problem(request, device, UNAVAILABLE)
     background.add_task(warm, seerr, cookie)  # the titles for the list under the search box
     return render(
         request,
@@ -242,7 +243,7 @@ def genre_page(
     except SeerrSessionExpired:
         return signed_out(db, device)
     except SeerrError:
-        return problem(request, device, 502)
+        return problem(request, device, UNAVAILABLE)
     return render(
         request,
         "genre.html",
@@ -299,7 +300,7 @@ def search(
     except SeerrSessionExpired:
         return signed_out(db, device)
     except SeerrError:
-        return problem(request, device, 502)
+        return problem(request, device, UNAVAILABLE)
     found = filters.filter_results(filters.dedupe_results(found), kind, hide_available)
     return render(
         request,
@@ -383,10 +384,10 @@ def title_page(
     except SeerrSessionExpired:
         return signed_out(db, device)
     except SeerrError:
-        return problem(request, device, 502)
+        return problem(request, device, UNAVAILABLE)
     details = seerr_parse.parse_details(raw, tmdb, kind)
     if details is None:
-        return problem(request, device, 502)
+        return problem(request, device, UNAVAILABLE)
     if dutch:
         details = _in_dutch(details, dutch.result())
     numbers = seasons.available_seasons(raw) if kind == "tv" else []
@@ -456,7 +457,7 @@ def make_request(
     except SeerrForbidden:
         return problem(request, device, 403, "quota", back)
     except SeerrError:
-        return problem(request, device, 502, "request_failed", back)
+        return problem(request, device, UNAVAILABLE, "request_failed", back)
     if not answer.get(
         "id"
     ):  # Seerr answers 202 without a request when there is nothing left to ask for
