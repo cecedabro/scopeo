@@ -1,8 +1,10 @@
 """Dutch and English page texts, pure functions. "nl" is Dutch; every other language is English."""
 
 import re
+from datetime import date
 
 from app.services.present import bar_text
+from app.services.release import date_text
 
 LANGS = ("en", "nl")
 
@@ -141,7 +143,7 @@ _UI.update(
         "series_plural": ("Series", "Series"),
         "everything": ("Everything", "Alles"),
         "hide_available": ("Hide what I can already watch", "Verberg wat ik al kan kijken"),
-        "choose_seasons": ("Only some seasons", "Alleen bepaalde seizoenen"),
+        "choose_seasons": ("Choose seasons", "Kies seizoenen"),
         "request_seasons": ("Request these seasons", "Vraag deze seizoenen aan"),
         "season": ("Season", "Seizoen"),
         "no_seasons": ("No seasons to choose yet.", "Nog geen seizoenen om te kiezen."),
@@ -216,7 +218,6 @@ _UI.update(
         "search_placeholder": ("Search movies and series", "Zoek films en series"),
         "results_for": ("Results for", "Resultaten voor"),
         "minutes": ("min", "min"),
-        "apply": ("Apply", "Toepassen"),
         "no_requests": ("Nothing requested yet.", "Nog niets aangevraagd."),
         "auto_refresh": (
             "This page updates by itself.",
@@ -240,14 +241,66 @@ _UI.update(
             "Cédric still has to approve this.",
             "Cédric moet dit nog goedkeuren.",
         ),
-        "hint_ready": ("You can find it in Jellyfin.", "Je vindt hem in Jellyfin."),
+        "hint_ready": (
+            "You can find it in Jellyfin, on your TV too.",
+            "Je vindt hem in Jellyfin, ook op je tv.",
+        ),
+        "open_jellyfin": ("Open in Jellyfin", "Openen in Jellyfin"),
+        "flag_available": ("Ready", "Klaar"),
+        "flag_partial": ("Partly ready", "Deels klaar"),
+        "flag_processing": ("On its way", "Onderweg"),
+        "flag_pending": ("Requested", "Aangevraagd"),
+        "new_in_jellyfin": ("New in Jellyfin", "Nieuw in Jellyfin"),
+        "similar": ("More like this", "Lijkt hierop"),
+        "with": ("With", "Met"),
+        "trailer": ("Trailer on YouTube", "Trailer op YouTube"),
+        "expected": ("Expected", "Verwacht"),
+        "not_out": ("Not out yet", "Nog niet uit"),
+        "request_early": ("Request in advance", "Alvast aanvragen"),
+        "request_rest": ("Request the rest", "Vraag de rest aan"),
+        "only_missing": ("Not in Jellyfin yet", "Nog niet in Jellyfin"),
+        "more": ("Show more", "Meer laden"),
+        "did_you_mean": (
+            "Nothing found for that. Did you mean one of these?",
+            "Daar is niets voor gevonden. Bedoelde je een van deze?",
+        ),
+        "back": ("Back", "Terug"),
+        "scroll_left": ("Scroll back", "Schuif terug"),
+        "scroll_right": ("Scroll on", "Schuif verder"),
+        "genre_comedy": ("Comedy", "Komedie"),
+        "genre_thriller": ("Thriller", "Thriller"),
+        "genre_drama": ("Drama", "Drama"),
+        "genre_family": ("Family", "Familie"),
+        "genre_action": ("Action", "Actie"),
+        "genre_crime": ("Crime", "Misdaad"),
+        "genre_romance": ("Romance", "Romantiek"),
+        "genre_documentary": ("Documentary", "Documentaire"),
         "lead": (
             "Search for a film or series, or pick one below. We add it to Jellyfin for you.",
             "Zoek een film of serie, of kies er hieronder een. Wij zetten hem voor je in Jellyfin.",
         ),
         "one_moment": ("One moment…", "Een ogenblik…"),
-        "request_all": ("Request all seasons", "Alle seizoenen aanvragen"),
+        "request_all_n": ("Request all # seasons", "Alle # seizoenen aanvragen"),
         "signed_in_as": ("Signed in as", "Ingelogd als"),
         "find_something": ("Find something to watch", "Zoek iets om te kijken"),
     }
 )
+
+_SOON = {
+    "soon_home": ("You can watch it at home from {day}.", "Thuis te kijken vanaf {day}."),
+    "soon_cinema": (
+        "In cinemas from {day}. We add it once it can be watched at home.",
+        "In de bioscoop vanaf {day}. We zetten hem klaar zodra hij thuis te kijken is.",
+    ),
+    "soon_in_cinema": (
+        "Not out for watching at home yet. We add it as soon as it is.",
+        "Nog niet thuis te kijken. We zetten hem klaar zodra dat kan.",
+    ),
+    "soon_series": ("Starts on {day}.", "Begint op {day}."),
+}
+
+
+def soon_text(soon: tuple[str, date | None], lang: str) -> str:
+    key, day = soon
+    text = _SOON[key][1 if lang == "nl" else 0]
+    return text.format(day=date_text(day, lang) if day else "")

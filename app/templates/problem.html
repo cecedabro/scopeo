@@ -4,6 +4,6 @@
 <div class="panel">
   <h1 class="brand">Scopeo</h1>
   <p class="error">{{ t(message) }}</p>
-  <p><a class="button" href="/discover">{{ t("discover") }}</a> <a class="button ghost" href="/requests">{{ t("your_requests") }}</a></p>
+  <p class="pager">{% if back %}<a class="button primary" href="{{ back }}">{{ t("back") }}</a> {% endif %}<a class="button" href="/discover">{{ t("discover") }}</a> <a class="button ghost" href="/requests">{{ t("your_requests") }}</a></p>
 </div>
 {% endblock %}

@@ -103,3 +103,21 @@ def available_seasons(raw: dict) -> list[int]:
             continue
         result.add(sn)
     return sorted(result)
+
+
+def season_states(raw: dict) -> dict[int, str]:
+    """What is already there or asked for, per season: "available", "partial" or "processing".
+    Seasons that are not in the answer can be requested (Seerr refuses the others)."""
+    media = raw.get("mediaInfo") or {}
+    states = {}
+    for request in media.get("requests") or []:
+        if request.get("status") in (1, 2):
+            for season in request.get("seasons") or []:
+                states[season.get("seasonNumber")] = "processing"
+    for season in media.get("seasons") or []:
+        name = {2: "processing", 3: "processing", 4: "partial", 5: "available"}.get(
+            season.get("status")
+        )
+        if name:
+            states[season.get("seasonNumber")] = name
+    return states

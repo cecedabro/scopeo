@@ -18,7 +18,7 @@
   --scrim: rgb(15 17 23 / 0.82);
 
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
-  --text-xs: 0.65rem;
+  --text-xs: 0.75rem;
   --text-sm: 0.85rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
@@ -37,6 +37,8 @@
   --page-width: 75rem;
   --panel-width: 24rem;
   --poster-min: 8.5rem;
+  --strip-card: 10rem;
+  --season-min: 8.5rem;
   --thumb-width: 3.5rem;
   --detail-poster: 14rem;
   --detail-poster-small: 6.5rem;
@@ -72,19 +74,22 @@ img { display: block; max-width: 100%; }
 .foot { display: flex; align-items: center; justify-content: space-between; max-width: var(--page-width); margin: var(--space-6) auto 0; padding: var(--space-3) var(--space-4); border-top: var(--line) solid var(--border); }
 .lead { margin: var(--space-2) 0 0; color: var(--text-muted); }
 
-input[type="search"], input[type="password"], select { width: 100%; min-height: var(--tap); padding: var(--space-2) var(--space-4); font: inherit; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius); }
+input[type="search"], input[type="password"] { width: 100%; min-height: var(--tap); padding: var(--space-2) var(--space-4); font: inherit; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius); }
+::placeholder { color: var(--text-muted); opacity: 1; }
 input[type="checkbox"] { width: var(--space-4); height: var(--space-4); margin: 0 var(--space-2) 0 0; accent-color: var(--accent); }
 .field { display: block; margin: var(--space-4) 0; }
-.check { display: inline-flex; align-items: center; min-height: var(--tap); }
-.filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); }
-.filters select { width: auto; }
+.results-title { font-size: var(--text-md); font-weight: 400; color: var(--text-muted); margin-bottom: var(--space-2); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); overflow-x: auto; scrollbar-width: none; }
+.chip { flex: none; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-4); text-decoration: none; background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); }
+.chip:hover { border-color: var(--accent); }
+.chip[aria-current] { background: var(--text); color: var(--bg); }
 
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); padding: var(--space-2) var(--space-5); font: inherit; font-weight: 600; text-decoration: none; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); cursor: pointer; transition: background var(--speed); }
 .button:hover { border-color: var(--accent); }
 .button:active, .card:active .poster, .row:active { transform: scale(0.97); }
 .button:disabled { opacity: 0.6; cursor: default; }
-.button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.button.primary:hover { background: var(--accent-strong); }
+.button.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: var(--on-accent); }
+.button.primary:hover { border-color: var(--on-accent); }
 .button.ghost { background: transparent; font-weight: 400; color: var(--text-muted); }
 .button.wide { width: 100%; }
 
@@ -94,26 +99,39 @@ input[type="checkbox"] { width: var(--space-4); height: var(--space-4); margin: 
 .card:hover .poster { transform: translateY(var(--lift)); border-color: var(--accent); }
 .poster img { width: 100%; height: 100%; object-fit: cover; }
 .noposter { display: grid; place-items: center; height: 100%; padding: var(--space-3); text-align: center; color: var(--text-muted); }
-.chip, .flag { position: absolute; font-size: var(--text-sm); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--scrim); }
-.chip { top: var(--space-2); left: var(--space-2); }
-.flag { bottom: var(--space-2); left: var(--space-2); font-weight: 600; color: var(--busy); }
+.flag { position: absolute; bottom: var(--space-2); left: var(--space-2); font-size: var(--text-sm); font-weight: 600; padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--scrim); color: var(--busy); }
 .flag.available { color: var(--good); }
-.card-title { margin-top: var(--space-2); font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card-title { margin-top: var(--space-2); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* A row that slides sideways. The arrows are for a mouse and need the script. */
+.shelf-head { display: flex; align-items: center; gap: var(--space-2); }
+.shelf-head h2 { flex: 1; }
+.strip { list-style: none; margin: 0; padding: 0; display: flex; gap: var(--space-3); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.strip > li { flex: 0 0 var(--strip-card); min-width: 0; scroll-snap-align: start; }
+.slide { display: none; width: var(--tap); height: var(--tap); font: inherit; font-size: var(--text-lg); color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); cursor: pointer; }
+.slide:hover { border-color: var(--accent); }
+@media (hover: hover) { .js .slide { display: block; } }
 
 .progress { display: grid; gap: var(--space-2); justify-items: start; }
 .page[aria-busy="true"] { opacity: 0.6; transition: opacity var(--speed); }
-.backdrop { width: 100%; height: var(--backdrop-height); object-fit: cover; border-radius: var(--radius); mask-image: linear-gradient(currentColor 40%, transparent); }
+.backdrop { width: 100%; height: var(--backdrop-height); object-fit: cover; object-position: 50% 15%; border-radius: var(--radius); mask-image: linear-gradient(currentColor 40%, transparent); }
 .detail { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; grid-template-areas: "poster head" "poster action" "poster text"; gap: var(--space-3) var(--space-5); margin-top: var(--space-4); }
 .detail-poster { grid-area: poster; width: var(--detail-poster); height: auto; border-radius: var(--radius); }
 .detail-head { grid-area: head; min-width: 0; }
 .detail-head h1 { margin-bottom: var(--space-2); }
-.detail-action { grid-area: action; }
+.detail-action { grid-area: action; display: grid; gap: var(--space-3); justify-items: start; }
+.detail-action > * { max-width: 100%; margin: 0; }
 .detail-text { grid-area: text; }
-.seasons { margin-top: var(--space-3); }
+.seasons { width: 100%; }
 .seasons summary { min-height: var(--tap); padding: var(--space-2) 0; cursor: pointer; color: var(--text-muted); }
 .facts { margin: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tagline { font-style: italic; color: var(--text-muted); }
-.season-list { display: flex; flex-wrap: wrap; gap: 0 var(--space-5); margin-bottom: var(--space-3); }
+.season-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--season-min), 1fr)); gap: var(--space-2); margin-bottom: var(--space-3); }
+.season { display: flex; align-items: center; min-height: var(--tap); padding: var(--space-1) var(--space-3); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius); cursor: pointer; line-height: 1.3; }
+.season:has(:checked) { border-color: var(--accent); }
+.season:has(:disabled) { background: transparent; cursor: default; color: var(--text-muted); }
+.state { display: block; font-size: var(--text-xs); color: var(--busy); }
+.state.available { color: var(--good); }
 
 .rows { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .row { text-decoration: none; transition: border-color var(--speed); display: flex; gap: var(--space-4); padding: var(--space-3); background: var(--surface); border: var(--line) solid var(--border); border-radius: var(--radius); }
@@ -142,18 +160,23 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 @media (max-width: 40rem) {
   .topbar { gap: var(--space-2) var(--space-1); padding: var(--space-2) var(--space-3); }
-  .tabs a { padding: var(--space-1) var(--space-2); font-size: var(--text-sm); white-space: nowrap; }
+  .tabs a { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-3); white-space: nowrap; }
   .searchbar { flex-basis: 100%; }
   .flag { left: var(--space-1); bottom: var(--space-1); padding: 0 var(--space-1); font-size: var(--text-xs); white-space: nowrap; }
   .page { padding: var(--space-3); }
   .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
   .card-title { font-size: var(--text-sm); }
-  .chip { display: none; }
   .backdrop { height: auto; aspect-ratio: 16 / 9; }
-  .shelf .grid { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3); scroll-padding: var(--space-3); }
-  .shelf .grid > li { flex: 0 0 38%; min-width: 0; scroll-snap-align: start; }
+  .strip { margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3); scroll-padding: var(--space-3); }
+  .strip > li { flex-basis: 38%; }
+  .chips { flex-wrap: nowrap; margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3); }
   .detail { grid-template-columns: var(--detail-poster-small) 1fr; grid-template-rows: none; grid-template-areas: "poster head" "action action" "text text"; gap: var(--space-4) var(--space-3); }
   .detail-poster { width: 100%; }
   .detail-head h1 { font-size: var(--text-lg); }
+  .detail-action { justify-items: stretch; }
   .detail-action .button { width: 100%; }
+  .progress { justify-items: stretch; }
+  .progress .badge { justify-self: start; }
+  /* A long list of seasons scrolls under its button, which stays in view once something is ticked. */
+  .seasons .button:not(:disabled) { position: sticky; bottom: var(--space-3); }
 }

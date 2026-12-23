@@ -1,26 +1,21 @@
 {% extends "_app.html" %}
-{% from "_cards.html" import grid with context %}
+{% from "_cards.html" import grid, more with context %}
 {% block body %}
-<h1>{% if results is not none %}{{ t("results_for") }} “{{ query }}”{% else %}{{ t("search") }}{% endif %}</h1>
-<form class="filters" method="get" action="/search">
-  <input type="hidden" name="q" value="{{ query }}">
-  <select name="kind" aria-label="{{ t('everything') }}">
-    <option value="all"{% if kind == "all" %} selected{% endif %}>{{ t("everything") }}</option>
-    <option value="movie"{% if kind == "movie" %} selected{% endif %}>{{ t("movies") }}</option>
-    <option value="tv"{% if kind == "tv" %} selected{% endif %}>{{ t("series_plural") }}</option>
-  </select>
-  <label class="check"><input type="checkbox" name="hide" value="1"{% if hide %} checked{% endif %}> {{ t("hide_available") }}</label>
-  <noscript><button class="button" type="submit">{{ t("apply") }}</button></noscript>
-</form>
+<h1 class="results-title">{% if results is not none %}{{ t("results_for") }} “{{ query }}”{% else %}{{ t("search") }}{% endif %}</h1>
 {% if results is none %}
   {% if query %}<p class="muted">{{ t("type_two") }}</p>{% endif %}
-{% elif not results %}
-  <p class="empty">{{ t("nothing_found") }}</p>
 {% else %}
-  {{ grid(results) }}
-  <p class="pager">
-    {% if has_prev %}<a class="button ghost" href="/search?{{ qs }}&page={{ page - 1 }}">{{ t("previous") }}</a>{% endif %}
-    {% if has_next %}<a class="button ghost" href="/search?{{ qs }}&page={{ page + 1 }}">{{ t("next") }}</a>{% endif %}
-  </p>
+  <nav class="chips filters" data-kind="{{ kind }}" data-hide="{{ '1' if hide else '' }}">
+    {% for value, name in (("all", "everything"), ("movie", "movies"), ("tv", "series_plural")) %}
+    <a class="chip" href="{{ link(kind=value) }}"{% if kind == value %} aria-current="true"{% endif %}>{{ t(name) }}</a>
+    {% endfor %}
+    <a class="chip" href="{{ link(hide=not hide) }}"{% if hide %} aria-current="true"{% endif %}>{{ t("only_missing") }}</a>
+  </nav>
+  {% if guessed and results %}<p>{{ t("did_you_mean") }}</p>{% endif %}
+  {% if results %}{{ grid(results) }}{% elif not has_next %}
+  <p class="empty">{{ t("nothing_found") }}</p>
+  <p class="pager"><a class="button" href="/discover">{{ t("find_something") }}</a></p>
+  {% endif %}
+  {% if has_next %}{{ more(link(page=page + 1)) }}{% endif %}
 {% endif %}
 {% endblock %}

@@ -1,6 +1,7 @@
 """Plain data shapes shared by the Seerr parsing and the pages (human-owned, the agent never edits)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 
 
 @dataclass(frozen=True)
@@ -12,6 +13,10 @@ class SearchResult:
     overview: str
     poster_url: str | None
     status: str  # "requestable", "pending", "processing", "partial" or "available"
+    # Extra facts for the card; not part of what makes two results equal.
+    dutch_title: str | None = field(default=None, compare=False)  # "Zwartboek" for "Black Book"
+    genre_ids: tuple[int, ...] = field(default=(), compare=False)
+    released: date | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -51,3 +56,7 @@ class Details:
     runtime: int | None  # minutes (movies)
     rating: str | None  # "8.1"
     status: str  # as SearchResult.status
+    dutch_title: str | None = None
+    cast: tuple[str, ...] = ()
+    trailer_url: str | None = None
+    jellyfin_url: str | None = None

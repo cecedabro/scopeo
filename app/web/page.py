@@ -1,5 +1,6 @@
 """Rendering of pages in the visitor's language (English, or Dutch when the browser asks for it)."""
 
+from datetime import date
 from functools import partial
 
 from fastapi import Request
@@ -25,6 +26,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
     ctx.update(
         lang=lang,
         t=partial(texts.ui_text, lang=lang),
+        soon_text=partial(texts.soon_text, lang=lang),
+        today=date.today(),
         tr_label=partial(texts.translate_label, lang=lang),
         tr_action=partial(texts.translate_action, lang=lang),
         tr_note=partial(texts.translate_note, lang=lang),

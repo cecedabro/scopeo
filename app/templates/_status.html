@@ -1,9 +1,10 @@
-{% macro badge(row) %}<span class="badge {{ badge_class(row.label) }}">{{ tr_label(row.label) }}</span>{% endmacro %}
-{% macro details(row) %}
+{% macro waits(row, soon) %}{{ "1" if soon and row.label in ("Looking for a download", "Requested") }}{% endmacro %}
+{% macro badge(row, soon=None) %}{% if waits(row, soon) %}<span class="badge wait">{{ t("not_out") }}</span>{% else %}<span class="badge {{ badge_class(row.label) }}">{{ tr_label(row.label) }}</span>{% endif %}{% endmacro %}
+{% macro details(row, soon=None) %}
 {% if row.percent is not none and row.label != "Ready to watch" %}
   <progress max="100" value="{{ row.percent }}">{{ row.percent }}%</progress>
   <div class="muted">{{ tr_bar(row.percent, row.eta, row.size) }}</div>
 {% endif %}
 {% if row.note %}<div class="muted">{{ tr_note(row.note) }}</div>{% endif %}
-{% if label_hint(row.label) %}<div class="muted">{{ t(label_hint(row.label)) }}</div>{% endif %}
+{% if waits(row, soon) %}<div class="muted">{{ soon_text(soon) }}</div>{% elif label_hint(row.label) %}<div class="muted">{{ t(label_hint(row.label)) }}</div>{% endif %}
 {% endmacro %}

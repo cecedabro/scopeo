@@ -1,6 +1,35 @@
 {% extends "_app.html" %}
 {% from "_status.html" import badge, details with context %}
+{% from "_cards.html" import shelf with context %}
 {% block body %}
+{% macro fields() %}
+<input type="hidden" name="tmdb_id" value="{{ item.tmdb_id }}">
+<input type="hidden" name="media_type" value="{{ item.media_type }}">
+{% endmacro %}
+{% macro request_all(look) %}
+<form method="post" action="/request">
+  {{ fields() }}
+  <button class="button {{ look }}" type="submit" data-busy="{{ t('one_moment') }}">
+    {%- if seasons|length > 1 %}{{ t("request_all_n").replace("#", seasons|length|string) }}
+    {%- elif soon %}{{ t("request_early") }}{% else %}{{ t("request") }}{% endif -%}
+  </button>
+</form>
+{% endmacro %}
+{% macro season_picker(look, open) %}
+<details class="seasons"{% if open %} open{% endif %}>
+  <summary>{{ t("choose_seasons") }}</summary>
+  <form method="post" action="/request" data-pick>
+    {{ fields() }}
+    <input type="hidden" name="pick" value="1">
+    <div class="season-list">
+    {% for n in seasons %}
+      <label class="season"><input type="checkbox" name="season" value="{{ n }}"{% if n in states %} disabled{% endif %}> <span>{{ t("season") }} {{ n }}{% if n in states %} <span class="state {{ states[n] }}">{{ t("flag_" ~ states[n]) }}</span>{% endif %}</span></label>
+    {% endfor %}
+    </div>
+    <button class="button {{ look }}" type="submit" data-busy="{{ t('one_moment') }}">{{ t("request_seasons") }}</button>
+  </form>
+</details>
+{% endmacro %}
 {% set action = result_action(item.status) %}
 <article>
   {% if item.backdrop_url %}<img class="backdrop" src="{{ item.backdrop_url }}" alt="">{% endif %}
@@ -8,6 +37,7 @@
     {% if item.poster_url %}<img class="detail-poster" src="{{ item.poster_url }}" alt="" width="342" height="513">{% endif %}
     <div class="detail-head">
       <h1>{{ item.title }} {% if item.year %}<span class="muted">({{ item.year }})</span>{% endif %}</h1>
+      {% if item.dutch_title %}<p class="muted">{{ item.dutch_title }}</p>{% endif %}
       <p class="facts">
         <span class="badge">{{ t("series") if item.media_type == "tv" else t("movie") }}</span>
         {% if item.rating %}<span class="badge">★ {{ item.rating }}</span>{% endif %}
@@ -16,40 +46,40 @@
       </p>
     </div>
     <div class="detail-action">
-      {% if action[1] %}
-      <form method="post" action="/request">
-        <input type="hidden" name="tmdb_id" value="{{ item.tmdb_id }}">
-        <input type="hidden" name="media_type" value="{{ item.media_type }}">
-        <button class="button primary" type="submit" data-busy="{{ t('one_moment') }}">{{ t("request_all") if item.media_type == "tv" else tr_action(action[0]) }}</button>
-      </form>
-      {% else %}
+      {% if action[1] or missing and item.status == "partial" %}
+      {% if soon %}<p class="muted">{{ soon_text(soon) }}</p>{% endif %}
+      {% endif %}
+      {% if not action[1] %}
       <div class="progress" data-live>
-        {% if row %}{{ badge(row) }}{{ details(row) }}
+        {% if row %}{{ badge(row, soon) }}{{ details(row, soon) }}
         {% else %}<span class="badge {{ item.status }}">{{ tr_action(action[0]) }}</span>
         {% if item.status == "available" %}<div class="muted">{{ t("hint_ready") }}</div>{% endif %}{% endif %}
+        {% if item.jellyfin_url and item.status in ("available", "partial") %}
+        <a class="button{% if item.status == 'available' %} primary{% endif %}" href="{{ item.jellyfin_url }}" target="_blank" rel="noopener noreferrer">{{ t("open_jellyfin") }}</a>
+        {% endif %}
       </div>
+      {% elif many %}{{ season_picker("primary", True) }}
+      {{ request_all("ghost") }}
+      {% else %}{{ request_all("primary") }}
+      {% if seasons|length > 1 %}{{ season_picker("", False) }}{% endif %}
       {% endif %}
-      {% if seasons and (action[1] or item.status == "partial") %}
-      <details class="seasons"{% if not action[1] %} open{% endif %}>
-        <summary>{{ t("choose_seasons") }}</summary>
-        <form method="post" action="/request">
-          <input type="hidden" name="tmdb_id" value="{{ item.tmdb_id }}">
-          <input type="hidden" name="media_type" value="tv">
-          <input type="hidden" name="pick" value="1">
-          <div class="season-list">
-          {% for n in seasons %}
-            <label class="check"><input type="checkbox" name="season" value="{{ n }}"> {{ t("season") }} {{ n }}</label>
-          {% endfor %}
-          </div>
-          <button class="button" type="submit" data-busy="{{ t('one_moment') }}">{{ t("request_seasons") }}</button>
-        </form>
-      </details>
+      {% if item.status == "partial" and missing %}
+      <form method="post" action="/request">
+        {{ fields() }}
+        <input type="hidden" name="pick" value="1">
+        {% for n in missing %}<input type="hidden" name="season" value="{{ n }}">{% endfor %}
+        <button class="button primary" type="submit" data-busy="{{ t('one_moment') }}">{{ t("request_rest") }}</button>
+      </form>
+      {{ season_picker("", False) }}
       {% endif %}
     </div>
     <div class="detail-text">
       {% if item.tagline %}<p class="tagline">{{ item.tagline }}</p>{% endif %}
       <p>{{ item.overview }}</p>
+      {% if item.cast %}<p class="muted">{{ t("with") }}: {{ item.cast|join(", ") }}</p>{% endif %}
+      {% if item.trailer_url %}<p><a class="button ghost" href="{{ item.trailer_url }}" target="_blank" rel="noopener noreferrer">▶ {{ t("trailer") }}</a></p>{% endif %}
     </div>
   </div>
+  {{ shelf(t("similar"), similar) }}
 </article>
 {% endblock %}

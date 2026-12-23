@@ -1,11 +1,9 @@
 {% extends "_app.html" %}
-{% from "_cards.html" import grid with context %}
+{% from "_cards.html" import shelf with context %}
 {% block body %}
 <p class="lead">{{ t("lead") }}</p>
-{% for name, items in sections %}
-<section class="shelf">
-  <h2>{{ t(name) }}</h2>
-  {{ grid(items) }}
-</section>
-{% endfor %}
+<nav class="chips">
+  {% for name in genres %}<a class="chip" href="/genre/{{ name }}">{{ t("genre_" ~ name) }}</a>{% endfor %}
+</nav>
+{% for name, items in sections %}{{ shelf(t(name), items) }}{% endfor %}
 {% endblock %}

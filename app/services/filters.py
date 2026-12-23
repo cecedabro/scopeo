@@ -72,3 +72,31 @@ def invite_stats(states: list[str]) -> str:
     if parts:
         return f"{n} {label}: {', '.join(parts)}"
     return f"{n} {label}"
+
+
+NOISE = {10763, 10764, 10766, 10767}  # TMDB genres news, reality, soap and talk
+
+
+def without_noise(results: list[SearchResult]) -> list[SearchResult]:
+    """Drop daily talk shows, news, reality and soaps: they top every popularity list."""
+    return [r for r in results if not (r.media_type == "tv" and NOISE & set(r.genre_ids))]
+
+
+def not_seen(results: list[SearchResult], seen: set[tuple[str, int]]) -> list[SearchResult]:
+    """Results not in `seen`, which is updated: a title shows in one row of the page only."""
+    fresh = [r for r in results if (r.media_type, r.tmdb_id) not in seen]
+    seen.update((r.media_type, r.tmdb_id) for r in fresh)
+    return fresh
+
+
+def looser_queries(query: str) -> list[str]:
+    """Shorter searches to try when a query finds nothing (often a typing error near the end; TMDB
+    does match the beginning of a word): cut the last word twice, then leave it out."""
+    *first, last = query.split()
+    tries = []
+    if len(last) >= 5:
+        tries = [last[:-3], last[: max(3, len(last) // 2)]]
+    out = [" ".join([*first, t]) for t in tries if len(t) >= 3]
+    if first:
+        out.append(" ".join(first))
+    return list(dict.fromkeys(q for q in out if len(q) >= 3))

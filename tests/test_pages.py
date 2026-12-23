@@ -79,6 +79,11 @@ def build_seerr(state):
             return httpx.Response(201, json={"id": 11})
         if path.startswith("/api/v1/discover/"):
             return httpx.Response(200, json=SEARCH)
+        if path.endswith("/recommendations"):
+            return httpx.Response(200, json=SEARCH)
+        if path == "/api/v1/media":
+            media = {"mediaType": "movie", "tmdbId": 2, "status": 5}
+            return httpx.Response(200, json={"results": [media]})
         if path.startswith("/api/v1/tv/"):
             return httpx.Response(200, json=state.get("tv", {}))
         if path.startswith("/api/v1/movie/"):
@@ -134,7 +139,7 @@ def test_search_page_and_request_button(signed_in):
     body = client.get("/search", params={"q": "dune"}).text
     assert "Dune" in body and "2021" in body and "Someone" not in body
     assert 'href="/title/movie/1"' in body
-    assert "Ready to watch" in body
+    assert ">Ready</span>" in body
 
 
 def test_search_with_short_or_missing_query_does_not_call_seerr(signed_in):
@@ -229,7 +234,7 @@ def test_dutch_browser_gets_dutch_pages(signed_in):
     body = client.get("/requests", headers=nl).text
     assert 'lang="nl"' in body and "Jouw aanvragen" in body and "Wordt gedownload" in body
     assert "nog ongeveer 1 u 30 min" in body and "2 aanvragen, 1 bezig met downloaden" in body
-    assert "Toepassen" in client.get("/search", params={"q": "dune"}, headers=nl).text
+    assert "Nog niet in Jellyfin" in client.get("/search", params={"q": "dune"}, headers=nl).text
     assert "Your requests" in client.get("/requests").text
 
 
@@ -274,7 +279,7 @@ def test_season_page_without_a_tick_never_requests_everything(signed_in):
 def test_discover_and_title_page(signed_in):
     client, state = signed_in
     body = client.get("/discover").text
-    assert "Trending now" in body and "Popular movies" in body and "image.tmdb.org" in body
+    assert "Trending now" in body and "/genre/comedy" in body and "image.tmdb.org" in body
     state["tv"] = {
         "name": "Severance",
         "overview": "Work.",
@@ -322,12 +327,17 @@ def test_dutch_title_page_has_a_dutch_description_and_the_library_title(signed_i
     state["tv"] = {"name": "Severance", "overview": "Work.", "genres": [{"name": "Drama"}]}
     client.get("/title/tv/95396", headers={"accept-language": "nl"})
     details = [c for c in state["calls"] if c[1] == "/api/v1/tv/95396"]
-    assert [c[2] for c in details] == [{}, {"language": "nl"}]
+    assert sorted(c[2].get("language", "") for c in details) == ["", "nl"]
     client.get("/title/tv/95396")
     assert len([c for c in state["calls"] if c[1] == "/api/v1/tv/95396"]) == 3
 
 
 def test_series_button_says_all_seasons(signed_in):
     client, state = signed_in
-    state["tv"] = {"name": "Severance", "seasons": [{"seasonNumber": 1, "episodeCount": 9}]}
-    assert "Request all seasons" in client.get("/title/tv/95396").text
+    one = [{"seasonNumber": 1, "episodeCount": 9}]
+    state["tv"] = {"name": "Severance", "seasons": one}
+    assert (
+        "all" not in client.get("/title/tv/95396").text.split("detail-action")[1].split("form>")[0]
+    )
+    state["tv"]["seasons"] = one + [{"seasonNumber": 2, "episodeCount": 9}]
+    assert "Request all 2 seasons" in client.get("/title/tv/95396").text

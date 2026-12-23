@@ -24,44 +24,41 @@
     params.set("q", box.value.trim());
     var filters = document.querySelector(".filters");
     if (filters) {
-      params.set("kind", filters.elements.kind.value);
-      if (filters.elements.hide.checked) params.set("hide", "1");
+      if (filters.dataset.kind) params.set("kind", filters.dataset.kind);
+      if (filters.dataset.hide) params.set("hide", "1");
     }
     return "/search?" + params;
   }
 
-  function search() {
-    clearTimeout(timer);
+  function show(url) {
     if (running) running.abort();
-    if (box.value.trim().length < 2) {
-      document.querySelector("main").removeAttribute("aria-busy");
-      return;
-    }
-    var url = searchUrl();
     var mine = (running = new AbortController());
     document.querySelector("main").setAttribute("aria-busy", "true");
     getPage(url, mine.signal)
       .then(function (page) {
         if (mine.signal.aborted) return;
         var fresh = page.doc.querySelector("main.page");
-        if (!page.response.ok || !fresh || !page.doc.querySelector(".filters")) {
+        if (!page.response.ok || !fresh) {
           location.assign(url); // signed out or an error: show that page itself
           return;
         }
-        var focused = document.activeElement && document.activeElement.name;
         document.querySelector("main").replaceWith(fresh);
         document.querySelector(".tabs").replaceWith(page.doc.querySelector(".tabs"));
-        if (focused && focused !== "q") {
-          var again = fresh.querySelector('[name="' + focused + '"]');
-          if (again) again.focus();
-        }
         if (location.pathname === "/search") history.replaceState(null, "", url);
         else history.pushState(null, "", url);
         scrollTo(0, 0);
+        prepare();
       })
       .catch(function (error) {
         if (error.name !== "AbortError") location.assign(url);
       });
+  }
+
+  function search() {
+    clearTimeout(timer);
+    var length = box.value.trim().length;
+    if (length >= 2) show(searchUrl());
+    else if (length === 0 && location.pathname === "/search") show("/discover"); // box cleared
   }
 
   if (box) {
@@ -75,13 +72,62 @@
       box.blur(); // hides the keyboard on a phone
       search();
     });
-    document.addEventListener("change", function (event) {
-      if (event.target.closest(".filters")) search();
-    });
     addEventListener("popstate", function () {
       location.reload();
     });
   }
+
+  document.addEventListener("click", function (event) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return; // opens a new tab: leave it
+    var filter = event.target.closest(".filters a");
+    var more = event.target.closest("[data-more]");
+    var slide = event.target.closest("[data-slide]");
+    if (filter) {
+      event.preventDefault();
+      show(filter.getAttribute("href"));
+    } else if (more) {
+      event.preventDefault();
+      addMore(more);
+    } else if (slide) {
+      var strip = slide.closest(".shelf").querySelector(".strip");
+      strip.scrollBy({ left: slide.dataset.slide * strip.clientWidth * 0.8, behavior: "smooth" });
+    }
+  });
+
+  // "Show more" puts the next page under this one.
+  function addMore(link) {
+    var pager = link.closest(".pager");
+    if (pager.hasAttribute("aria-busy")) return;
+    pager.setAttribute("aria-busy", "true");
+    getPage(link.href)
+      .then(function (page) {
+        var grid = document.querySelector(".grid");
+        if (!page.response.ok || !grid) return location.assign(link.href);
+        var have = {};
+        grid.querySelectorAll("a.card").forEach(function (a) {
+          have[a.getAttribute("href")] = true;
+        });
+        page.doc.querySelectorAll(".grid > li").forEach(function (li) {
+          if (!have[li.querySelector("a").getAttribute("href")]) grid.append(li);
+        });
+        var next = page.doc.querySelector("[data-more]");
+        if (next) pager.replaceWith(next.closest(".pager"));
+        else pager.remove();
+      })
+      .catch(function () {
+        location.assign(link.href);
+      });
+  }
+
+  // --- choosing seasons: the button works once something is ticked ---
+  function prepare() {
+    document.querySelectorAll("form[data-pick]").forEach(function (form) {
+      form.querySelector("button").disabled = !form.querySelector(":checked");
+    });
+  }
+  document.addEventListener("change", prepare);
+  document.documentElement.classList.add("js");
+  prepare();
 
   // --- a tapped button answers at once, and cannot be tapped twice ---
   document.addEventListener("submit", function (event) {

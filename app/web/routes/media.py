@@ -1,6 +1,9 @@
 """Search, request and "my requests" pages. All data comes from Seerr as the signed-in user."""
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
+from datetime import date
+from typing import NamedTuple
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -9,22 +12,50 @@ from sqlalchemy.orm import Session
 
 from app.clients import seerr_parse
 from app.clients.seerr import SeerrClient, SeerrError, SeerrForbidden, SeerrSessionExpired
-from app.clients.types import Details, MyRequest
+from app.clients.types import Details, MyRequest, SearchResult
 from app.db import get_db
 from app.models import Device
-from app.services import devices, filters, inputs, labels, present, seasons, texts
+from app.services import devices, filters, inputs, labels, present, release, seasons, texts
 from app.web.deps import get_seerr, require_device
 from app.web.page import language, render
 
 router = APIRouter()
-PER_PAGE = 20
-# (media_type, tmdb_id) -> (title, poster); these practically never change
-_CARDS: dict[tuple[str, int], tuple[str, str | None]] = {}
-SECTIONS = (("trending", "trending"), ("popular_movies", "movies"), ("popular_series", "tv"))
+MAX_PAGE = 500  # TMDB's own limit
+NEWEST = 12
+MANY_SEASONS = 5  # above this, choosing seasons is the main button instead of "all seasons"
+# name -> TMDB genre id for films, and for series (None: no such genre there)
+GENRES = {
+    "comedy": (35, 35),
+    "thriller": (53, None),
+    "drama": (18, 18),
+    "family": (10751, 10751),
+    "action": (28, 10759),
+    "crime": (80, 80),
+    "romance": (10749, None),
+    "documentary": (99, 99),
+}
 
 
-def _problem(request: Request, device: Device, status: int, message: str = "try_again"):
-    return render(request, "problem.html", status, username=device.user.username, message=message)
+class Card(NamedTuple):
+    title: str
+    poster: str | None
+    year: str | None
+    soon: tuple[str, date | None] | None
+
+
+# Titles and posters practically never change. A title that is not out yet is not kept: its date moves.
+_CARDS: dict[tuple[str, int], Card] = {}
+
+
+def _problem(
+    request: Request,
+    device: Device,
+    status: int,
+    message: str = "try_again",
+    back: str | None = None,
+):
+    name = device.user.username
+    return render(request, "problem.html", status, username=name, message=message, back=back)
 
 
 def _signed_out(db: Session, device: Device) -> RedirectResponse:
@@ -33,18 +64,46 @@ def _signed_out(db: Session, device: Device) -> RedirectResponse:
 
 
 def _card(seerr: SeerrClient, cookie: str, media_type: str, tmdb_id: int):
-    """Title and poster for one request, or None when Seerr cannot say."""
+    """What a card or a request row shows of one title, or None when Seerr cannot say."""
     key = (media_type, tmdb_id)
-    if key not in _CARDS:
-        try:
-            details = seerr_parse.parse_details(
-                seerr.media_details(cookie, tmdb_id, media_type), tmdb_id, media_type
-            )
-        except SeerrError:
-            return None
-        if details:
-            _CARDS[key] = (details.title, details.poster_url)
-    return _CARDS.get(key)
+    if key in _CARDS:
+        return _CARDS[key]
+    try:
+        raw = seerr.media_details(cookie, tmdb_id, media_type)
+    except SeerrError:
+        return None
+    details = seerr_parse.parse_details(raw, tmdb_id, media_type)
+    if details is None:
+        return None
+    soon = release.soon(raw, media_type, date.today())
+    card = Card(details.title, details.poster_url, details.year, soon)
+    if soon is None:
+        _CARDS[key] = card
+    return card
+
+
+def _newest(seerr: SeerrClient, cookie: str) -> list[SearchResult]:
+    """The row "New in Jellyfin". The page is fine without it, so problems leave it empty."""
+    try:
+        items = seerr.newest_available(cookie, NEWEST).get("results", [])
+    except SeerrError:
+        return []
+    keys = [(m["mediaType"], m["tmdbId"], m.get("status")) for m in items if m.get("tmdbId")]
+    with ThreadPoolExecutor(6) as pool:
+        cards = list(pool.map(lambda k: _card(seerr, cookie, k[0], k[1]), keys))
+    return [
+        SearchResult(
+            tmdb,
+            kind,
+            card.title,
+            card.year,
+            "",
+            card.poster,
+            seerr_parse.STATUSES.get(status, "available"),
+        )
+        for (kind, tmdb, status), card in zip(keys, cards, strict=True)
+        if card
+    ]
 
 
 @router.get("/requests")
@@ -60,12 +119,13 @@ def my_requests(
     try:
         raw = seerr.my_requests(cookie, device.user.seerr_user_id)
         mine = [seerr_parse.parse_request(r) for r in raw.get("results", [])]
-        titles, posters = {}, {}
+        titles, posters, soon = {}, {}, {}
         for req in mine:
             card = _card(seerr, cookie, req.media_type, req.tmdb_id)
             if card:
-                titles[req.tmdb_id] = card[0]
-                posters[(req.media_type, req.tmdb_id)] = card[1]
+                titles[req.tmdb_id] = card.title
+                posters[(req.media_type, req.tmdb_id)] = card.poster
+                soon[(req.media_type, req.tmdb_id)] = card.soon
     except SeerrSessionExpired:
         return _signed_out(db, device)
     except SeerrError:
@@ -82,6 +142,7 @@ def my_requests(
         username=device.user.username,
         rows=rows,
         posters=posters,
+        soon=soon,
         active="requests",
         summary=texts.translate_summary(present.summary_line(rows), lang),
         asked=asked,
@@ -99,9 +160,21 @@ def discover(
     if cookie is None:
         return RedirectResponse("/", status_code=303)
     try:
+        with ThreadPoolExecutor(4) as pool:
+            newest = pool.submit(_newest, seerr, cookie)
+            trending = pool.submit(seerr.discover, cookie, "trending")
+            movies = pool.submit(seerr.discover, cookie, "movies", voteCountGte=500)
+            series = pool.submit(seerr.discover, cookie, "tv", voteCountGte=300)
+        seen: set[tuple[str, int]] = set()
+
+        def row(raw: dict) -> list[SearchResult]:
+            return filters.not_seen(filters.without_noise(seerr_parse.parse_search(raw)), seen)
+
         sections = [
-            (name, seerr_parse.parse_search(seerr.discover(cookie, path)))
-            for name, path in SECTIONS
+            ("trending", row(trending.result())),
+            ("new_in_jellyfin", newest.result()),
+            ("popular_movies", row(movies.result())),
+            ("popular_series", row(series.result())),
         ]
     except SeerrSessionExpired:
         return _signed_out(db, device)
@@ -112,7 +185,47 @@ def discover(
         "discover.html",
         username=device.user.username,
         sections=sections,
+        genres=GENRES,
         active="discover",
+    )
+
+
+@router.get("/genre/{name}")
+def genre_page(
+    request: Request,
+    name: str,
+    page: int = 1,
+    kind: str = "movie",
+    device: Device = Depends(require_device),
+    db: Session = Depends(get_db),
+    seerr: SeerrClient = Depends(get_seerr),
+):
+    cookie = devices.seerr_cookie(device)
+    if cookie is None:
+        return RedirectResponse("/", status_code=303)
+    if name not in GENRES:
+        return _problem(request, device, 404, "bad_request")
+    ids = dict(zip(("movie", "tv"), GENRES[name], strict=True))
+    if ids.get(kind) is None:
+        kind = "movie"
+    page = min(max(page, 1), MAX_PAGE)
+    try:
+        section = "movies" if kind == "movie" else "tv"
+        raw = seerr.discover(cookie, section, genre=ids[kind], page=page, voteCountGte=200)
+    except SeerrSessionExpired:
+        return _signed_out(db, device)
+    except SeerrError:
+        return _problem(request, device, 502)
+    return render(
+        request,
+        "genre.html",
+        username=device.user.username,
+        genre=name,
+        kind=kind,
+        has_series=ids["tv"] is not None,
+        results=filters.without_noise(seerr_parse.parse_search(raw)),
+        page=page,
+        has_next=page < min(seerr_parse.total_pages(raw), MAX_PAGE),
     )
 
 
@@ -131,28 +244,40 @@ def search(
     if cookie is None:
         return RedirectResponse("/", status_code=303)
     kind, hide_available = filters.parse_kind(kind), filters.parse_flag(hide)
-    ctx = {"username": device.user.username, "kind": kind, "hide": hide_available}
+
+    def link(**change) -> str:
+        """The address of this search with something changed."""
+        want = {"q": q, "kind": kind, "hide": hide_available} | change
+        return "/search?" + urlencode({k: "1" if v is True else v for k, v in want.items() if v})
+
+    ctx = {"username": device.user.username, "kind": kind, "hide": hide_available, "link": link}
     query = inputs.clean_query(q)
     if query is None:
         return render(request, "search.html", query=q[:100], results=None, **ctx)
     try:
-        found = seerr_parse.parse_search(seerr.search(cookie, query))
+        page = min(max(page, 1), MAX_PAGE)
+        raw = seerr.search(cookie, query, page)
+        found = seerr_parse.parse_search(raw)
+        guessed = False
+        if not found and page == 1:
+            for looser in filters.looser_queries(query):
+                found = seerr_parse.parse_search(seerr.search(cookie, looser))
+                if found:
+                    guessed = True
+                    break
     except SeerrSessionExpired:
         return _signed_out(db, device)
     except SeerrError:
         return _problem(request, device, 502)
     found = filters.filter_results(filters.dedupe_results(found), kind, hide_available)
-    shown, has_prev, has_next = present.page_slice(found, page, PER_PAGE)
-    link = {"q": query, "kind": kind} | ({"hide": "1"} if hide_available else {})
     return render(
         request,
         "search.html",
         query=query,
-        qs=urlencode(link),
-        results=shown,
-        page=max(page, 1),
-        has_prev=has_prev,
-        has_next=has_next,
+        results=found,
+        guessed=guessed,
+        page=page,
+        has_next=not guessed and page < min(seerr_parse.total_pages(raw), MAX_PAGE),
         **ctx,
     )
 
@@ -169,12 +294,16 @@ def _title_progress(raw: dict, tmdb_id: int, media_type: str, title: str):
     return labels.merge_rows([req], {tmdb_id: title})[0]
 
 
-def _in_dutch(seerr: SeerrClient, cookie: str, details: Details) -> Details:
-    """Description and genres in Dutch where they exist. The title stays as Jellyfin shows it."""
+def _or_empty(call, *args) -> dict:
+    """An extra of the page: when Seerr cannot give it, the page goes without."""
     try:
-        raw = seerr.media_details(cookie, details.tmdb_id, details.media_type, "nl")
+        return call(*args)
     except SeerrError:
-        return details
+        return {}
+
+
+def _in_dutch(details: Details, raw: dict) -> Details:
+    """Description and genres in Dutch where they exist. The title stays as Jellyfin shows it."""
     dutch = seerr_parse.parse_details(raw, details.tmdb_id, details.media_type)
     if dutch is None or not dutch.overview:
         return details
@@ -202,7 +331,14 @@ def title_page(
     if tmdb is None or kind is None:
         return _problem(request, device, 400, "bad_request")
     try:
-        raw = seerr.media_details(cookie, tmdb, kind)
+        with ThreadPoolExecutor(3) as pool:
+            main = pool.submit(seerr.media_details, cookie, tmdb, kind)
+            similar = pool.submit(_or_empty, seerr.recommendations, cookie, tmdb, kind)
+            if language(request) == "nl":
+                dutch = pool.submit(_or_empty, seerr.media_details, cookie, tmdb, kind, "nl")
+            else:
+                dutch = None
+        raw = main.result()
     except SeerrSessionExpired:
         return _signed_out(db, device)
     except SeerrError:
@@ -210,15 +346,22 @@ def title_page(
     details = seerr_parse.parse_details(raw, tmdb, kind)
     if details is None:
         return _problem(request, device, 502)
-    if language(request) == "nl":
-        details = _in_dutch(seerr, cookie, details)
+    if dutch:
+        details = _in_dutch(details, dutch.result())
+    numbers = seasons.available_seasons(raw) if kind == "tv" else []
+    states = seasons.season_states(raw)
     return render(
         request,
         "title.html",
         username=device.user.username,
         item=details,
         row=_title_progress(raw, tmdb, kind, details.title),
-        seasons=seasons.available_seasons(raw) if kind == "tv" else [],
+        seasons=numbers,
+        states=states,
+        missing=[n for n in numbers if n not in states],
+        many=len(numbers) > MANY_SEASONS,
+        soon=release.soon(raw, kind, date.today()),
+        similar=filters.without_noise(seerr_parse.parse_search(similar.result())),
     )
 
 
@@ -240,12 +383,12 @@ def make_request(
     kind = inputs.parse_media_type(media_type)
     if tmdb is None or kind is None:
         return _problem(request, device, 400, "bad_request")
-    target = "/requests?requested=1"
+    target, back = "/requests?requested=1", f"/title/{kind}/{tmdb}"
     if kind == "tv" and filters.parse_flag(pick):
         # From the season page: never fall back to "all seasons" when nothing usable was ticked.
         chosen = seasons.parse_seasons(season)
         if chosen is None:
-            return _problem(request, device, 400, "pick_season")
+            return _problem(request, device, 400, "pick_season", back)
         body = seasons.seasons_body(tmdb, chosen)
         target += "&seasons=" + ",".join(map(str, chosen))
     else:
@@ -255,11 +398,11 @@ def make_request(
     except SeerrSessionExpired:
         return _signed_out(db, device)
     except SeerrForbidden:
-        return _problem(request, device, 403, "quota")
+        return _problem(request, device, 403, "quota", back)
     except SeerrError:
-        return _problem(request, device, 502, "request_failed")
+        return _problem(request, device, 502, "request_failed", back)
     if not answer.get(
         "id"
     ):  # Seerr answers 202 without a request when there is nothing left to ask for
-        return _problem(request, device, 409, "request_failed")
+        return _problem(request, device, 409, "request_failed", back)
     return RedirectResponse(target, status_code=303)

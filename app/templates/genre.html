@@ -1,0 +1,13 @@
+{% extends "_app.html" %}
+{% from "_cards.html" import grid, more with context %}
+{% block body %}
+<h1>{{ t("genre_" ~ genre) }}</h1>
+{% if has_series %}
+<nav class="chips">
+  <a class="chip" href="/genre/{{ genre }}"{% if kind == "movie" %} aria-current="true"{% endif %}>{{ t("movies") }}</a>
+  <a class="chip" href="/genre/{{ genre }}?kind=tv"{% if kind == "tv" %} aria-current="true"{% endif %}>{{ t("series_plural") }}</a>
+</nav>
+{% endif %}
+{{ grid(results) }}
+{% if has_next %}{{ more("/genre/" ~ genre ~ "?kind=" ~ kind ~ "&page=" ~ (page + 1)) }}{% endif %}
+{% endblock %}

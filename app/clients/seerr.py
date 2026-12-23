@@ -71,9 +71,9 @@ class SeerrClient:
     def post(self, path: str, cookie: str, **kw):
         return self.request("POST", path, cookie, **kw)
 
-    def search(self, cookie: str, query: str) -> dict:
+    def search(self, cookie: str, query: str, page: int = 1) -> dict:
         # Seerr rejects "+" for a space (and other reserved characters) with a 400, so encode them all here.
-        return self.get(f"/api/v1/search?query={quote(query, safe='')}&page=1", cookie)
+        return self.get(f"/api/v1/search?query={quote(query, safe='')}&page={page}", cookie)
 
     def my_requests(self, cookie: str, seerr_user_id: int | None) -> dict:
         params = {"take": 30, "sort": "added"}
@@ -88,6 +88,15 @@ class SeerrClient:
         params = {"language": language} if language else None
         return self.get(f"/api/v1/{kind}/{tmdb_id}", cookie, params=params)
 
-    def discover(self, cookie: str, section: str) -> dict:
-        """section: "trending", "movies" or "tv"."""
-        return self.get(f"/api/v1/discover/{section}", cookie)
+    def discover(self, cookie: str, section: str, **params) -> dict:
+        """section: "trending", "movies" or "tv"; params such as genre, page and voteCountGte."""
+        return self.get(f"/api/v1/discover/{section}", cookie, params=params or None)
+
+    def recommendations(self, cookie: str, tmdb_id: int, media_type: str) -> dict:
+        kind = "movie" if media_type == "movie" else "tv"
+        return self.get(f"/api/v1/{kind}/{tmdb_id}/recommendations", cookie)
+
+    def newest_available(self, cookie: str, take: int) -> dict:
+        """What was added to Jellyfin last. Only ids: titles need media_details."""
+        params = {"take": take, "filter": "allavailable", "sort": "mediaAdded"}
+        return self.get("/api/v1/media", cookie, params=params)
