@@ -285,3 +285,27 @@ def test_discover_and_title_page(signed_in):
     page = client.get("/title/tv/95396").text
     assert "Severance" in page and "Drama" in page and "8.4" in page and 'action="/request"' in page
     assert "evil.example" not in page  # only plain TMDB paths become images
+
+
+def test_requests_link_to_their_page_and_refresh_themselves(signed_in):
+    client, _ = signed_in
+    body = client.get("/requests").text
+    assert 'href="/title/movie/1"' in body and "data-live" in body
+    assert '<script src="/static/app.js" defer></script>' in body
+    assert client.get("/static/app.js").status_code == 200
+
+
+def test_title_page_shows_download_progress_or_why_there_is_none(signed_in):
+    client, state = signed_in
+    state["tv"] = {"name": "Severance", "mediaInfo": {"status": 3}}
+    body = client.get("/title/tv/95396").text
+    assert "Looking for a download" in body and "a few minutes" in body
+    download = {"size": 1000, "sizeLeft": 250, "status": "downloading", "timeLeft": "01:30:00"}
+    state["tv"]["mediaInfo"]["downloadStatus"] = [download]
+    body = client.get("/title/tv/95396").text
+    assert "75%" in body and "Looking for a download" not in body
+
+
+def test_search_page_has_one_visible_search_box(signed_in):
+    client, _ = signed_in
+    assert client.get("/search", params={"q": "dune"}).text.count('type="search"') == 1

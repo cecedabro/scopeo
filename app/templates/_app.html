@@ -7,7 +7,7 @@
     <a href="/requests"{% if active == "requests" %} aria-current="page"{% endif %}>{{ t("your_requests") }}</a>
   </nav>
   <form class="searchbar" method="get" action="/search" role="search">
-    <input type="search" name="q" value="{{ query or '' }}" maxlength="100" placeholder="{{ t('search_placeholder') }}" aria-label="{{ t('search_placeholder') }}">
+    <input type="search" name="q" value="{{ query or '' }}" maxlength="100" autocomplete="off" placeholder="{{ t('search_placeholder') }}" aria-label="{{ t('search_placeholder') }}">
   </form>
   <form class="signout" method="post" action="/logout"><button type="submit" class="button ghost">{{ t("sign_out") }} <span class="who">({{ username }})</span></button></form>
 </header>

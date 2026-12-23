@@ -1,4 +1,5 @@
 {% extends "_app.html" %}
+{% from "_status.html" import badge, details with context %}
 {% block body %}
 {% set action = result_action(item.status) %}
 <article class="detail">
@@ -21,7 +22,12 @@
         <input type="hidden" name="media_type" value="{{ item.media_type }}">
         <button class="button primary" type="submit">{{ tr_action(action[0]) }}</button>
       </form>
-      {% else %}<p><span class="badge {{ item.status }}">{{ tr_action(action[0]) }}</span></p>{% endif %}
+      {% else %}
+      <div class="progress" data-live>
+        {% if row %}{{ badge(row) }}{{ details(row) }}
+        {% else %}<span class="badge {{ item.status }}">{{ tr_action(action[0]) }}</span>{% endif %}
+      </div>
+      {% endif %}
       {% if seasons and (action[1] or item.status == "partial") %}
       <form class="seasons" method="post" action="/request">
         <h2>{{ t("choose_seasons") }}</h2>

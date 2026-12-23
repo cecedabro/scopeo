@@ -9,7 +9,11 @@ from app.services import present, texts
 from app.web.responses import TEMPLATES_DIR
 
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
-templates.env.globals.update(badge_class=present.badge_class, result_action=present.result_action)
+templates.env.globals.update(
+    badge_class=present.badge_class,
+    label_hint=present.label_hint,
+    result_action=present.result_action,
+)
 
 
 def language(request: Request) -> str:

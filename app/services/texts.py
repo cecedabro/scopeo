@@ -15,7 +15,7 @@ _LABELS = {
     "Problem, looking into it": "Probleem, wordt uitgezocht",
     "Waiting to start": "Wacht om te beginnen",
     "Partly ready": "Deels klaar",
-    "Searching for a source": "Bron wordt gezocht",
+    "Looking for a download": "Download wordt gezocht",
     "Requested": "Aangevraagd",
 }
 _ACTIONS = {
@@ -32,8 +32,8 @@ _UI = {
     "sign_in": ("Sign in", "Inloggen"),
     "password": ("Password", "Wachtwoord"),
     "requested_ok": (
-        "Requested. It shows up here as soon as it is approved.",
-        "Aangevraagd. Het verschijnt hier zodra het is goedgekeurd.",
+        "Requested. You can follow it here.",
+        "Aangevraagd. Je kunt het hier volgen.",
     ),
     "nothing_found": (
         "Nothing found. Try another spelling.",
@@ -135,7 +135,6 @@ def translate_summary(text: str, lang: str) -> str:
 # Page texts added when the pages were wired up (English, Dutch).
 _UI.update(
     {
-        "updated": ("Updated", "Bijgewerkt"),
         "sign_in_as": ("Sign in as", "Log in als"),
         "jellyfin_password": ("with your Jellyfin password.", "met je Jellyfin-wachtwoord."),
         "movies": ("Movies", "Films"),
@@ -219,6 +218,28 @@ _UI.update(
         "minutes": ("min", "min"),
         "apply": ("Apply", "Toepassen"),
         "no_requests": ("Nothing requested yet.", "Nog niets aangevraagd."),
+        "auto_refresh": (
+            "This page updates by itself.",
+            "Deze pagina ververst vanzelf.",
+        ),
+        "hint_looking": (
+            "This usually takes a few minutes. If it stays like this, there is no good copy yet "
+            "and we keep looking.",
+            "Dit duurt meestal een paar minuten. Blijft dit staan, dan is er nog geen goede versie "
+            "en zoeken we door.",
+        ),
+        "hint_waiting": (
+            "Found. The download starts soon.",
+            "Gevonden. De download begint zo.",
+        ),
+        "hint_almost": (
+            "Downloaded. It will be in Jellyfin soon.",
+            "Gedownload. Hij staat zo in Jellyfin.",
+        ),
+        "hint_approval": (
+            "Cédric still has to approve this.",
+            "Cédric moet dit nog goedkeuren.",
+        ),
         "find_something": ("Find something to watch", "Zoek iets om te kijken"),
     }
 )

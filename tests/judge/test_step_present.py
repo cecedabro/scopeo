@@ -60,7 +60,7 @@ def test_b05_relative_time_bad(bad):
         ("Problem, looking into it", "bad"),
         ("Waiting for approval", "wait"),
         ("Waiting to start", "wait"),
-        ("Searching for a source", "wait"),
+        ("Looking for a download", "wait"),
         ("Requested", "wait"),
         ("something else", "wait"),
     ],

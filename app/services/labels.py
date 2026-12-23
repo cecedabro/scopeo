@@ -22,7 +22,7 @@ def request_label(request_status: int, media_status: int, state: str | None) -> 
     6. state == "problem" -> "Problem, looking into it"
     7. state == "waiting" -> "Waiting to start"
     8. media_status == 4 -> "Partly ready"
-    9. media_status == 3 -> "Searching for a source"
+    9. media_status == 3 -> "Looking for a download"
     10. otherwise -> "Requested"
     """
     if media_status == 5:
@@ -42,7 +42,7 @@ def request_label(request_status: int, media_status: int, state: str | None) -> 
     if media_status == 4:
         return "Partly ready"
     if media_status == 3:
-        return "Searching for a source"
+        return "Looking for a download"
     return "Requested"
 
 
@@ -64,7 +64,8 @@ def merge_rows(requests: list[MyRequest], titles: dict[int, str]) -> list[Row]:
         else:
             p = e = s = None
 
-        rows.append(Row(title, req.media_type, label, state, p, e, s, download_note(downloads)))
+        note = download_note(downloads)
+        rows.append(Row(title, req.media_type, label, state, p, e, s, note, req.tmdb_id))
 
     active = [r for r in rows if r.state in ("downloading", "importing")]
     inactive = [r for r in rows if r.state not in ("downloading", "importing")]

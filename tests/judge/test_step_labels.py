@@ -19,7 +19,7 @@ from app.services.labels import merge_rows, request_label
         (2, 3, "problem", "Problem, looking into it"),
         (2, 3, "waiting", "Waiting to start"),
         (2, 4, None, "Partly ready"),
-        (2, 3, None, "Searching for a source"),
+        (2, 3, None, "Looking for a download"),
         (2, 2, None, "Requested"),
     ],
 )
@@ -38,14 +38,14 @@ DOWN = {"status": "downloading", "size": 2 * 1024**3, "sizeLeft": 1024**3, "time
 def test_a10_row_with_download():
     rows = merge_rows([_req(1, 10, downloads=[DOWN])], {10: "Dune"})
     assert rows == [
-        Row("Dune", "movie", "Downloading", "downloading", 50, "about 30 min", "2.0 GB")
+        Row("Dune", "movie", "Downloading", "downloading", 50, "about 30 min", "2.0 GB", None, 10)
     ]
 
 
 @pytest.mark.task("A10")
 def test_a10_row_without_download_and_unknown_title():
     rows = merge_rows([_req(1, 10, media=2)], {})
-    assert rows == [Row("Unknown title", "movie", "Requested", None, None, None, None)]
+    assert rows == [Row("Unknown title", "movie", "Requested", None, None, None, None, None, 10)]
 
 
 @pytest.mark.task("A10")

@@ -34,6 +34,7 @@ class Row:
     eta: str | None
     size: str | None
     note: str | None = None  # set when a request has several downloads
+    tmdb_id: int | None = None  # for the link to the title page
 
 
 @dataclass(frozen=True)

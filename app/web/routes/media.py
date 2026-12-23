@@ -1,6 +1,5 @@
 """Search, request and "my requests" pages. All data comes from Seerr as the signed-in user."""
 
-from datetime import UTC, datetime
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -9,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.clients import seerr_parse
 from app.clients.seerr import SeerrClient, SeerrError, SeerrForbidden, SeerrSessionExpired
+from app.clients.types import MyRequest
 from app.db import get_db
 from app.models import Device
 from app.services import devices, filters, inputs, labels, present, seasons, texts
@@ -64,7 +64,7 @@ def my_requests(
             card = _card(seerr, cookie, req.media_type, req.tmdb_id)
             if card:
                 titles[req.tmdb_id] = card[0]
-                posters[card[0]] = card[1]
+                posters[(req.media_type, req.tmdb_id)] = card[1]
     except SeerrSessionExpired:
         return _signed_out(db, device)
     except SeerrError:
@@ -84,7 +84,6 @@ def my_requests(
         active="requests",
         summary=texts.translate_summary(present.summary_line(rows), lang),
         asked=asked,
-        now=datetime.now(UTC).strftime("%H:%M"),
     )
 
 
@@ -157,6 +156,18 @@ def search(
     )
 
 
+def _title_progress(raw: dict, tmdb_id: int, media_type: str, title: str):
+    """The same status row as on the requests page, once Radarr or Sonarr has the title."""
+    media = raw.get("mediaInfo") or {}
+    if media.get("status") not in (3, 4):
+        return None
+    downloads = tuple(media.get("downloadStatus") or ())
+    if media["status"] == 4 and not downloads:
+        return None
+    req = MyRequest(0, tmdb_id, media_type, 2, media["status"], downloads)
+    return labels.merge_rows([req], {tmdb_id: title})[0]
+
+
 @router.get("/title/{media_type}/{tmdb_id}")
 def title_page(
     request: Request,
@@ -186,6 +197,7 @@ def title_page(
         "title.html",
         username=device.user.username,
         item=details,
+        row=_title_progress(raw, tmdb, kind, details.title),
         seasons=seasons.available_seasons(raw) if kind == "tv" else [],
     )
 

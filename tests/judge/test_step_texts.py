@@ -53,7 +53,7 @@ LABELS = {
     "Problem, looking into it": "Probleem, wordt uitgezocht",
     "Waiting to start": "Wacht om te beginnen",
     "Partly ready": "Deels klaar",
-    "Searching for a source": "Bron wordt gezocht",
+    "Looking for a download": "Download wordt gezocht",
     "Requested": "Aangevraagd",
 }
 
@@ -109,11 +109,8 @@ def test_d04_ui_text():
     assert ui_text("sign_in", "nl") == "Inloggen"
     assert ui_text("password", "nl") == "Wachtwoord"
     assert ui_text("movie", "nl") == "Film" and ui_text("series", "nl") == "Serie"
-    assert ui_text("requested_ok", "en") == "Requested. It shows up here as soon as it is approved."
-    assert (
-        ui_text("requested_ok", "nl")
-        == "Aangevraagd. Het verschijnt hier zodra het is goedgekeurd."
-    )
+    assert ui_text("requested_ok", "en") == "Requested. You can follow it here."
+    assert ui_text("requested_ok", "nl") == "Aangevraagd. Je kunt het hier volgen."
     assert ui_text("try_again", "nl") == (
         "De bibliotheek antwoordt nu niet. Probeer het over een minuut opnieuw."
     )

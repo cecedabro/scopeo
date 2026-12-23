@@ -58,6 +58,16 @@ def badge_class(label: str) -> str:
     return "wait"
 
 
+def label_hint(label: str) -> str | None:
+    """The text key of one extra line under a label that does not explain itself, or None."""
+    return {
+        "Looking for a download": "hint_looking",
+        "Waiting to start": "hint_waiting",
+        "Almost ready": "hint_almost",
+        "Waiting for approval": "hint_approval",
+    }.get(label)
+
+
 def result_action(status: str) -> tuple[str, bool]:
     """What the search page shows for one result: (button text, can request).
 

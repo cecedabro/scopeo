@@ -3,14 +3,14 @@
 {% block body %}
 <h1>{% if results is not none %}{{ t("results_for") }} “{{ query }}”{% else %}{{ t("search") }}{% endif %}</h1>
 <form class="filters" method="get" action="/search">
-  <input type="search" name="q" value="{{ query }}" maxlength="100" aria-label="{{ t('search_label') }}">
+  <input type="hidden" name="q" value="{{ query }}">
   <select name="kind" aria-label="{{ t('everything') }}">
     <option value="all"{% if kind == "all" %} selected{% endif %}>{{ t("everything") }}</option>
     <option value="movie"{% if kind == "movie" %} selected{% endif %}>{{ t("movies") }}</option>
     <option value="tv"{% if kind == "tv" %} selected{% endif %}>{{ t("series_plural") }}</option>
   </select>
   <label class="check"><input type="checkbox" name="hide" value="1"{% if hide %} checked{% endif %}> {{ t("hide_available") }}</label>
-  <button class="button" type="submit">{{ t("apply") }}</button>
+  <noscript><button class="button" type="submit">{{ t("apply") }}</button></noscript>
 </form>
 {% if results is none %}
   {% if query %}<p class="muted">{{ t("type_two") }}</p>{% endif %}

@@ -1,26 +1,29 @@
 {% extends "_app.html" %}
+{% from "_status.html" import badge, details with context %}
 {% block body %}
 <h1>{{ t("your_requests") }}</h1>
 {% if asked is not none %}<p class="notice">{{ t("requested_ok") }}{% if asked %} {{ t("requested_prefix") }} {{ asked }}{% endif %}</p>{% endif %}
+<div data-live>
 {% if rows %}<p class="muted">{{ summary }}</p>
 <ul class="rows">
 {% for row in rows %}
-  <li class="row">
-    <span class="thumb">{% if posters.get(row.title) %}<img src="{{ posters[row.title] }}" alt="" loading="lazy" width="342" height="513">{% endif %}</span>
-    <div class="row-body">
-      <div class="row-head"><strong>{{ row.title }}</strong> <span class="badge {{ badge_class(row.label) }}">{{ tr_label(row.label) }}</span></div>
-      {% if row.percent is not none %}
-        <progress max="100" value="{{ row.percent }}">{{ row.percent }}%</progress>
-        <div class="muted">{{ tr_bar(row.percent, row.eta, row.size) }}</div>
-      {% endif %}
-      {% if row.note %}<div class="muted">{{ tr_note(row.note) }}</div>{% endif %}
-    </div>
+  {% set poster = posters.get((row.media_type, row.tmdb_id)) %}
+  <li>
+    <a class="row" href="/title/{{ row.media_type }}/{{ row.tmdb_id }}">
+      <span class="thumb">{% if poster %}<img src="{{ poster }}" alt="" width="342" height="513">{% endif %}</span>
+      <div class="row-body">
+        <div class="row-head"><strong>{{ row.title }}</strong> {{ badge(row) }}</div>
+        {{ details(row) }}
+      </div>
+    </a>
   </li>
 {% endfor %}
 </ul>
-<p class="muted">{{ t("updated") }} {{ now }} UTC. {{ t("reload") }}</p>
 {% else %}
 <p class="empty">{{ t("no_requests") }}</p>
 <p><a class="button primary" href="/discover">{{ t("find_something") }}</a></p>
 {% endif %}
+</div>
+{% if rows %}<p class="muted">{{ t("auto_refresh") }}</p>
+<noscript><p class="muted">{{ t("reload") }}</p></noscript>{% endif %}
 {% endblock %}
