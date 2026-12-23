@@ -13,7 +13,8 @@
     <a class="row" href="/title/{{ row.media_type }}/{{ row.tmdb_id }}">
       <span class="thumb">{% if poster %}<img src="{{ poster }}" alt="" width="342" height="513">{% endif %}</span>
       <div class="row-body">
-        <div class="row-head"><strong>{{ row.title }}</strong> {{ badge(row, later) }}</div>
+        <strong class="one-line">{{ row.title }}</strong>
+        {{ badge(row, later) }}
         {{ details(row, later) }}
       </div>
     </a>

@@ -229,6 +229,11 @@ _UI.update(
             "Dit duurt meestal een paar minuten. Blijft dit staan, dan is er nog geen goede versie "
             "en zoeken we door.",
         ),
+        "hint_requested": (
+            "We are finding a copy now. The download shows here within a minute or two.",
+            "We zoeken nu een versie. Binnen een paar minuten zie je hier de download.",
+        ),
+        "suggestions": ("Suggestions", "Suggesties"),
         "hint_waiting": (
             "Found. The download starts soon.",
             "Gevonden. De download begint zo.",

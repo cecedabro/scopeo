@@ -70,6 +70,7 @@ def parse_request(raw: dict) -> MyRequest:
         request_status=raw["status"],
         media_status=media.get("status", 1),
         downloads=downloads,
+        asked=raw.get("createdAt"),
     )
 
 

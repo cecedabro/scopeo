@@ -27,6 +27,7 @@ class MyRequest:
     request_status: int  # Seerr: 1 waiting for approval, 2 approved, 3 declined
     media_status: int  # Seerr: 1 unknown, 2 pending, 3 processing, 4 partly available, 5 available
     downloads: tuple[dict, ...]  # Seerr's media.downloadStatus entries, untouched
+    asked: str | None = field(default=None, compare=False)  # when, as Seerr writes it
 
 
 @dataclass(frozen=True)

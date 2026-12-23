@@ -2,11 +2,11 @@
 
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import date
+from datetime import UTC, date, datetime
 from typing import NamedTuple
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, Form, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
@@ -15,9 +15,10 @@ from app.clients.seerr import SeerrClient, SeerrError, SeerrForbidden, SeerrSess
 from app.clients.types import Details, MyRequest, SearchResult
 from app.db import get_db
 from app.models import Device
-from app.services import devices, filters, inputs, labels, present, release, seasons, texts
+from app.services import devices, filters, inputs, labels, present, release, seasons, status, texts
 from app.web.deps import get_seerr, require_device
 from app.web.page import language, render
+from app.web.routes.suggest import known, warm
 
 router = APIRouter()
 MAX_PAGE = 500  # TMDB's own limit
@@ -45,6 +46,8 @@ class Card(NamedTuple):
 
 # Titles and posters practically never change. A title that is not out yet is not kept: its date moves.
 _CARDS: dict[tuple[str, int], Card] = {}
+# When a title was last seen downloading, by anyone.
+_DOWNLOADING: status.Seen = {}
 
 
 def _problem(
@@ -130,7 +133,14 @@ def my_requests(
         return _signed_out(db, device)
     except SeerrError:
         return _problem(request, device, 502)
-    rows = labels.merge_rows(mine, titles)
+    asked_at = {
+        (m.media_type, m.tmdb_id): m.asked for m in sorted(mine, key=lambda m: m.request_id)
+    }
+    now = datetime.now(UTC)
+    rows = [
+        status.settle(r, asked_at.get((r.media_type, r.tmdb_id)), _DOWNLOADING, now)
+        for r in labels.merge_rows(mine, titles)
+    ]
     lang = language(request)
     asked = None
     if request.query_params.get("requested") == "1":
@@ -152,6 +162,7 @@ def my_requests(
 @router.get("/discover")
 def discover(
     request: Request,
+    background: BackgroundTasks,
     device: Device = Depends(require_device),
     db: Session = Depends(get_db),
     seerr: SeerrClient = Depends(get_seerr),
@@ -180,6 +191,7 @@ def discover(
         return _signed_out(db, device)
     except SeerrError:
         return _problem(request, device, 502)
+    background.add_task(warm, seerr, cookie)  # the titles for the list under the search box
     return render(
         request,
         "discover.html",
@@ -259,6 +271,10 @@ def search(
         raw = seerr.search(cookie, query, page)
         found = seerr_parse.parse_search(raw)
         guessed = False
+        complete = False  # no further pages to offer
+        if not found and page == 1:
+            found = known(query)  # TMDB finds nothing for "chr"
+            complete = bool(found)
         if not found and page == 1:
             for looser in filters.looser_queries(query):
                 found = seerr_parse.parse_search(seerr.search(cookie, looser))
@@ -277,7 +293,7 @@ def search(
         results=found,
         guessed=guessed,
         page=page,
-        has_next=not guessed and page < min(seerr_parse.total_pages(raw), MAX_PAGE),
+        has_next=not (guessed or complete) and page < min(seerr_parse.total_pages(raw), MAX_PAGE),
         **ctx,
     )
 
@@ -291,7 +307,9 @@ def _title_progress(raw: dict, tmdb_id: int, media_type: str, title: str):
     if media["status"] == 4 and not downloads:
         return None
     req = MyRequest(0, tmdb_id, media_type, 2, media["status"], downloads)
-    return labels.merge_rows([req], {tmdb_id: title})[0]
+    row = labels.merge_rows([req], {tmdb_id: title})[0]
+    asked = max((r.get("createdAt") or "" for r in media.get("requests") or ()), default=None)
+    return status.settle(row, asked, _DOWNLOADING, datetime.now(UTC))
 
 
 def _or_empty(call, *args) -> dict:

@@ -61,6 +61,7 @@ def badge_class(label: str) -> str:
 def label_hint(label: str) -> str | None:
     """The text key of one extra line under a label that does not explain itself, or None."""
     return {
+        "Requested": "hint_requested",
         "Looking for a download": "hint_looking",
         "Waiting to start": "hint_waiting",
         "Almost ready": "hint_almost",

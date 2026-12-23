@@ -3,6 +3,7 @@
 (function () {
   "use strict";
   var SEARCH_DELAY = 300; // ms after the last key
+  var SUGGEST_DELAY = 80;
   var REFRESH_EVERY = 15000; // ms; Seerr itself updates once a minute
 
   function getPage(url, signal) {
@@ -54,6 +55,47 @@
       });
   }
 
+  // --- titles under the box while typing ---
+  var suggestTimer = null;
+  var suggesting = null;
+
+  function closeSuggestions() {
+    clearTimeout(suggestTimer);
+    if (suggesting) suggesting.abort();
+    var list = bar.querySelector(".suggest");
+    if (list) list.remove();
+  }
+
+  function suggest() {
+    var text = box.value.trim();
+    if (!text) return closeSuggestions();
+    if (suggesting) suggesting.abort();
+    var mine = (suggesting = new AbortController());
+    getPage("/suggest?q=" + encodeURIComponent(text), mine.signal)
+      .then(function (page) {
+        if (mine.signal.aborted) return;
+        var fresh = page.response.ok && page.doc.querySelector(".suggest");
+        var old = bar.querySelector(".suggest");
+        if (old) old.remove();
+        if (fresh) bar.append(fresh);
+      })
+      .catch(function () {}); // the normal results still come
+  }
+
+  function moveInSuggestions(event) {
+    var links = Array.from(bar.querySelectorAll(".suggest a"));
+    if (event.key === "Escape" && links.length) {
+      event.preventDefault(); // keep what was typed
+      box.focus();
+      closeSuggestions();
+    } else if (links.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
+      event.preventDefault();
+      var stops = [box].concat(links);
+      var step = event.key === "ArrowDown" ? 1 : -1;
+      stops[(stops.indexOf(document.activeElement) + step + stops.length) % stops.length].focus();
+    }
+  }
+
   function search() {
     clearTimeout(timer);
     var length = box.value.trim().length;
@@ -65,11 +107,21 @@
     box.addEventListener("input", function () {
       clearTimeout(timer);
       timer = setTimeout(search, SEARCH_DELAY);
+      clearTimeout(suggestTimer);
+      suggestTimer = setTimeout(suggest, SUGGEST_DELAY);
+    });
+    bar.addEventListener("keydown", moveInSuggestions);
+    document.addEventListener("pointerdown", function (event) {
+      if (!bar.contains(event.target)) closeSuggestions();
+    });
+    bar.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && !bar.contains(event.relatedTarget)) closeSuggestions();
     });
     bar.addEventListener("submit", function (event) {
       if (box.value.trim().length < 2) return;
       event.preventDefault();
       box.blur(); // hides the keyboard on a phone
+      closeSuggestions();
       search();
     });
     addEventListener("popstate", function () {

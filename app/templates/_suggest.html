@@ -1,0 +1,13 @@
+<ul class="suggest" aria-label="{{ t('suggestions') }}">
+{% for r in items %}
+  <li>
+    <a href="/title/{{ r.media_type }}/{{ r.tmdb_id }}">
+      <span class="suggest-thumb">{% if r.poster_url %}<img src="{{ r.poster_url }}" alt="" width="342" height="513">{% endif %}</span>
+      <span class="suggest-text">
+        <span class="one-line">{{ r.title }}</span>
+        <span class="muted one-line">{% if r.dutch_title %}{{ r.dutch_title }} · {% endif %}{% if r.year %}{{ r.year }} · {% endif %}{{ t("series") if r.media_type == "tv" else t("movie") }}</span>
+      </span>
+    </a>
+  </li>
+{% endfor %}
+</ul>

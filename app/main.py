@@ -12,7 +12,7 @@ from app.web import gate
 from app.web.deps import NoDevice
 from app.web.responses import APP_DIR
 from app.web.routes import gate as gate_routes
-from app.web.routes import media, pages
+from app.web.routes import media, pages, suggest
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
 settings = get_settings()
@@ -22,6 +22,7 @@ app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(gate_routes.router)
 app.include_router(pages.router)
 app.include_router(media.router)
+app.include_router(suggest.router)
 
 # The icon is open because a phone may fetch it without the cookie when making a home screen icon.
 OPEN_PATHS = {("POST", "/_r"), ("GET", "/healthz"), ("GET", "/static/icon.png")}
