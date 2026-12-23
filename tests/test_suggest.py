@@ -92,17 +92,24 @@ def test_suggestions_need_a_known_device(client):
     assert client.get("/suggest?q=c").status_code == 404
 
 
-def row(label="Looking for a download", state=None):
-    return Row("T", "movie", label, state, None, None, None, None, 1)
+def row(label="Looking for a download", state=None, percent=None):
+    return Row("T", "movie", label, state, percent, None, None, None, 1)
 
 
 def test_finished_download_is_almost_ready_until_jellyfin_has_it():
     seen = {}
-    settle(row("Downloading", "downloading"), None, seen, NOW)
+    settle(row("Downloading", "downloading", 96), None, seen, NOW)
     later = NOW + timedelta(minutes=5)
     assert settle(row(), None, seen, later).label == "Almost ready"
     assert settle(row("Ready to watch"), None, seen, later).label == "Ready to watch"
     assert settle(row(), None, seen, NOW + timedelta(hours=1)).label == "Looking for a download"
+
+
+def test_removed_download_is_not_almost_ready():
+    seen = {}
+    settle(row("Downloading", "downloading", 96), None, seen, NOW)
+    settle(row("Downloading", "downloading", 40), None, seen, NOW)  # a new try
+    assert settle(row(), None, seen, NOW).label == "Looking for a download"
 
 
 def test_new_request_does_not_sound_stuck():

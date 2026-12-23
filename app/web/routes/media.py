@@ -46,7 +46,7 @@ class Card(NamedTuple):
 
 # Titles and posters practically never change. A title that is not out yet is not kept: its date moves.
 _CARDS: dict[tuple[str, int], Card] = {}
-# When a title was last seen downloading, by anyone.
+# When a title was last seen nearly downloaded, by anyone.
 _DOWNLOADING: status.Seen = {}
 
 
