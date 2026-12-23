@@ -14,8 +14,15 @@ class Settings(BaseSettings):
     app_name: str = "Scopeo"
     base_url: str = "http://localhost:8000"
     database_url: str = "postgresql+psycopg://scopeo:scopeo@localhost:5432/scopeo"
-    # Where Seerr lives inside the cluster. Scopeo talks to Seerr only, as the logged-in user.
+    # Where Seerr lives inside the cluster. Pages use it as the logged-in user.
     seerr_url: str = "http://seerr.media.svc.cluster.local"
+    # Only for cancelling requests and deleting titles (web/routes/manage.py). Without all three keys
+    # those buttons are not there.
+    radarr_url: str = "http://radarr.media.svc.cluster.local:7878"
+    sonarr_url: str = "http://sonarr.media.svc.cluster.local:8989"
+    radarr_api_key: str = ""
+    sonarr_api_key: str = ""
+    seerr_api_key: str = ""
     # Encrypts the stored Seerr sessions. Changing it logs everyone out of Seerr (not out of Scopeo).
     secret_key: str = "dev-only-change-me"
 

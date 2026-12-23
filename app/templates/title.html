@@ -72,12 +72,14 @@
       </form>
       {{ season_picker("", False) }}
       {% endif %}
+      {% if my_request and item.status != "available" %}<a class="button ghost" href="/requests/{{ my_request }}/remove">{{ t("cancel_request") }}</a>{% endif %}
     </div>
     <div class="detail-text">
       {% if item.tagline %}<p class="tagline">{{ item.tagline }}</p>{% endif %}
       <p>{{ item.overview }}</p>
       {% if item.cast %}<p class="muted">{{ t("with") }}: {{ item.cast|join(", ") }}</p>{% endif %}
       {% if item.trailer_url %}<p><a class="button ghost" href="{{ item.trailer_url }}" target="_blank" rel="noopener noreferrer">▶ {{ t("trailer") }}</a></p>{% endif %}
+      {% if can_delete %}<p><a class="button ghost danger-text" href="/title/{{ item.media_type }}/{{ item.tmdb_id }}/delete">{{ t("delete_title") }}</a></p>{% endif %}
     </div>
   </div>
   {{ shelf(t("similar"), similar) }}

@@ -182,6 +182,13 @@
   document.documentElement.classList.add("js");
   prepare();
 
+  // The address changes while searching: the language switch must come back to where we are now.
+  document.addEventListener("submit", function (event) {
+    if (event.target.matches("[data-language]")) {
+      event.target.elements.back.value = location.pathname + location.search;
+    }
+  });
+
   // --- a tapped button answers at once, and cannot be tapped twice ---
   document.addEventListener("submit", function (event) {
     var button = event.target.querySelector("button[data-busy]");

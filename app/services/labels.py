@@ -65,7 +65,9 @@ def merge_rows(requests: list[MyRequest], titles: dict[int, str]) -> list[Row]:
             p = e = s = None
 
         note = download_note(downloads)
-        rows.append(Row(title, req.media_type, label, state, p, e, s, note, req.tmdb_id))
+        rows.append(
+            Row(title, req.media_type, label, state, p, e, s, note, req.tmdb_id, req.request_id)
+        )
 
     active = [r for r in rows if r.state in ("downloading", "importing")]
     inactive = [r for r in rows if r.state not in ("downloading", "importing")]

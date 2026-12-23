@@ -309,3 +309,58 @@ def soon_text(soon: tuple[str, date | None], lang: str) -> str:
     key, day = soon
     text = _SOON[key][1 if lang == "nl" else 0]
     return text.format(day=date_text(day, lang) if day else "")
+
+
+_UI.update(
+    {
+        "account": ("Account", "Account"),
+        "administrator": ("Administrator", "Beheerder"),
+        "language": ("Language", "Taal"),
+        "switch_language": ("Language: English. Switch to Dutch", "Taal: Nederlands. Naar Engels"),
+        "devices": ("Devices", "Apparaten"),
+        "this_device": ("This device", "Dit apparaat"),
+        "last_used": ("Last used", "Laatst gebruikt:"),
+        "unknown_device": ("Unknown device", "Onbekend apparaat"),
+        "ask_cancel": ("Cancel this request?", "Aanvraag annuleren?"),
+        "ask_cancel_text": (
+            "The download stops and it disappears from your list.",
+            "Het downloaden stopt en hij verdwijnt uit je lijst.",
+        ),
+        "ask_cancel_series": (
+            "Episodes that are already in Jellyfin stay there.",
+            "Afleveringen die al in Jellyfin staan, blijven staan.",
+        ),
+        "yes_cancel": ("Yes, cancel", "Ja, annuleren"),
+        "ask_remove": ("Remove from your list?", "Uit je lijst halen?"),
+        "ask_remove_text": (
+            "Only the request disappears. You can still watch it in Jellyfin.",
+            "Alleen de aanvraag verdwijnt. Je kunt hem gewoon blijven kijken in Jellyfin.",
+        ),
+        "yes_remove": ("Yes, remove", "Ja, weghalen"),
+        "ask_delete": ("Delete from Jellyfin?", "Verwijderen uit Jellyfin?"),
+        "ask_delete_text": (
+            "It disappears for everyone and its files are deleted. This cannot be undone.",
+            "Hij verdwijnt voor iedereen en de bestanden worden verwijderd. "
+            "Dit kun je niet ongedaan maken.",
+        ),
+        "yes_delete": ("Yes, delete", "Ja, verwijderen"),
+        "no_keep": ("No, keep it", "Nee, laat staan"),
+        "cancel_request": ("Cancel request", "Aanvraag annuleren"),
+        "remove_from_list": ("Remove from list", "Uit lijst halen"),
+        "delete_title": ("Delete from Jellyfin", "Verwijderen uit Jellyfin"),
+        "done_cancelled": ("The request is cancelled.", "De aanvraag is geannuleerd."),
+        "done_removed": ("Removed from your list.", "Uit je lijst gehaald."),
+        "done_deleted": (
+            "Deleted. It can take a few minutes before it is gone from Jellyfin.",
+            "Verwijderd. Het kan een paar minuten duren voor hij uit Jellyfin weg is.",
+        ),
+        "remove_failed": (
+            "That did not work completely. Try again in a minute.",
+            "Dat is niet helemaal gelukt. Probeer het over een minuut opnieuw.",
+        ),
+        "delete_unknown": (
+            "This title was added in another way, so it cannot be deleted from here.",
+            "Deze titel is op een andere manier toegevoegd en kan hier niet verwijderd worden.",
+        ),
+    }
+)

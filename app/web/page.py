@@ -9,6 +9,9 @@ from fastapi.templating import Jinja2Templates
 from app.services import present, texts
 from app.web.responses import TEMPLATES_DIR
 
+LANGUAGE_COOKIE = "scopeo_language"  # set by the flag at the top; else the browser decides
+LANGUAGES = (("nl", "nl", "Nederlands"), ("en", "gb", "English"))  # code, flag, name
+
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 templates.env.globals.update(
     badge_class=present.badge_class,
@@ -18,7 +21,17 @@ templates.env.globals.update(
 
 
 def language(request: Request) -> str:
+    chosen = request.cookies.get(LANGUAGE_COOKIE)
+    if chosen in texts.LANGS:
+        return chosen
     return texts.pick_language(request.headers.get("accept-language"))
+
+
+def _here(request: Request) -> str:
+    """Where the language switch comes back to."""
+    if request.method != "GET":
+        return "/discover"
+    return request.url.path + (f"?{request.url.query}" if request.url.query else "")
 
 
 def render(request: Request, name: str, status: int = 200, **ctx):
@@ -28,6 +41,8 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         t=partial(texts.ui_text, lang=lang),
         soon_text=partial(texts.soon_text, lang=lang),
         today=date.today(),
+        languages=LANGUAGES,
+        here=_here(request),
         tr_label=partial(texts.translate_label, lang=lang),
         tr_action=partial(texts.translate_action, lang=lang),
         tr_note=partial(texts.translate_note, lang=lang),

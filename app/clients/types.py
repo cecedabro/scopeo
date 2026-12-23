@@ -41,6 +41,7 @@ class Row:
     size: str | None
     note: str | None = None  # set when a request has several downloads
     tmdb_id: int | None = None  # for the link to the title page
+    request_id: int | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)

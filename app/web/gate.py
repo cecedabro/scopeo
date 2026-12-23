@@ -79,6 +79,9 @@ BLANK_BODY = (
     '<!doctype html><html lang="en"><head><meta charset="utf-8">'
     '<meta name="viewport" content="width=device-width, initial-scale=1">'
     '<meta name="robots" content="noindex"><meta name="color-scheme" content="dark">'
+    '<meta name="apple-mobile-web-app-title" content="Scopeo">'
+    '<link rel="icon" type="image/png" href="/static/icon.png">'
+    '<link rel="apple-touch-icon" href="/static/icon.png">'
     f"<title>Scopeo</title><style>{_STYLE}</style></head><body>"
     '<main class="center"><div class="panel"><p class="brand">Scopeo</p>'
     f'<h1 id="title">{_title}</h1><p id="text">{_text}</p><p class="muted" id="hint">{_hint}</p>'
@@ -92,7 +95,7 @@ def _csp_hash(source: str) -> str:
 
 BLANK_CSP = (
     f"default-src 'none'; script-src {_csp_hash(_SCRIPT)}; style-src {_csp_hash(_STYLE)}; "
-    "connect-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+    "connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'"
 )
 PAGE_CSP = (
     "default-src 'self'; img-src 'self' data: https://image.tmdb.org; style-src 'self'; "

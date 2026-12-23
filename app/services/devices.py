@@ -47,6 +47,17 @@ def revoke(db: Session, device_id: int) -> bool:
     return bool(n)
 
 
+def of_user(db: Session, user_id: int) -> list[Device]:
+    """The devices that still have access, last used first."""
+    return list(
+        db.scalars(
+            select(Device)
+            .where(Device.user_id == user_id, Device.revoked_at.is_(None))
+            .order_by(Device.last_seen_at.desc())
+        )
+    )
+
+
 def disable_user(db: Session, username: str) -> bool:
     user = db.scalar(select(User).where(User.username.ilike(username)))
     if user is None:

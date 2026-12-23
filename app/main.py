@@ -3,6 +3,7 @@
 import logging
 
 from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import get_settings
@@ -12,7 +13,7 @@ from app.web import gate
 from app.web.deps import NoDevice
 from app.web.responses import APP_DIR
 from app.web.routes import gate as gate_routes
-from app.web.routes import media, pages, suggest
+from app.web.routes import manage, media, pages, suggest
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
 settings = get_settings()
@@ -23,9 +24,20 @@ app.include_router(gate_routes.router)
 app.include_router(pages.router)
 app.include_router(media.router)
 app.include_router(suggest.router)
+app.include_router(manage.router)
 
 # The icon is open because a phone may fetch it without the cookie when making a home screen icon.
-OPEN_PATHS = {("POST", "/_r"), ("GET", "/healthz"), ("GET", "/static/icon.png")}
+# iPhones also look for it under two fixed names, and draw a letter themselves when it is not there.
+ICONS = ("/static/icon.png", "/apple-touch-icon.png", "/apple-touch-icon-precomposed.png")
+OPEN_PATHS = {("POST", "/_r"), ("GET", "/healthz")} | {
+    (m, p) for m in ("GET", "HEAD") for p in ICONS
+}
+
+
+@app.api_route(ICONS[1], methods=["GET", "HEAD"])
+@app.api_route(ICONS[2], methods=["GET", "HEAD"])
+def icon():
+    return FileResponse(APP_DIR / "static" / "icon.png")
 
 
 @app.middleware("http")

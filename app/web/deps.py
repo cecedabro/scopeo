@@ -1,7 +1,10 @@
+from typing import NamedTuple
+
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
-from app.clients.seerr import SeerrClient
+from app.clients.arr import ArrClient
+from app.clients.seerr import SeerrAdmin, SeerrClient
 from app.config import get_settings
 from app.db import get_db
 from app.models import Device
@@ -15,6 +18,25 @@ class NoDevice(Exception):
 
 def get_seerr() -> SeerrClient:
     return SeerrClient(get_settings().seerr_url)
+
+
+class Keys(NamedTuple):
+    """The clients that can stop and delete things."""
+
+    seerr: SeerrAdmin
+    radarr: ArrClient
+    sonarr: ArrClient
+
+
+def get_keys() -> Keys | None:
+    s = get_settings()
+    if not (s.seerr_api_key and s.radarr_api_key and s.sonarr_api_key):
+        return None
+    return Keys(
+        SeerrAdmin(s.seerr_url, s.seerr_api_key),
+        ArrClient(s.radarr_url, s.radarr_api_key, "movie"),
+        ArrClient(s.sonarr_url, s.sonarr_api_key, "series"),
+    )
 
 
 def require_device(request: Request, db: Session = Depends(get_db)) -> Device:

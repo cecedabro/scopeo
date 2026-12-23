@@ -1,5 +1,5 @@
 """The HTTP side of the Seerr client (human-owned). Scopeo only ever talks to Seerr as the logged-in
-user, with that user's own Seerr session cookie. No admin key is involved. The pure parsing of what
+user, with that user's own Seerr session cookie; SeerrAdmin is the one exception. The pure parsing of what
 Seerr answers lives in seerr_parse.py."""
 
 from urllib.parse import quote
@@ -51,10 +51,13 @@ class SeerrClient:
             raise SeerrError("Seerr sent no session")
         return r.json(), f"connect.sid={sid}"
 
+    def _auth(self, cookie: str) -> dict[str, str]:
+        return {"Cookie": cookie}
+
     def request(self, method: str, path: str, cookie: str, **kw) -> dict | list:
         try:
             with self._client() as c:
-                r = c.request(method, path, headers={"Cookie": cookie}, **kw)
+                r = c.request(method, path, headers=self._auth(cookie), **kw)
         except httpx.HTTPError as exc:
             raise SeerrError("Seerr is not reachable") from exc
         if r.status_code == 401:
@@ -100,3 +103,15 @@ class SeerrClient:
         """What was added to Jellyfin last. Only ids: titles need media_details."""
         params = {"take": take, "filter": "allavailable", "sort": "mediaAdded"}
         return self.get("/api/v1/media", cookie, params=params)
+
+
+class SeerrAdmin(SeerrClient):
+    """Seerr with its API key, which may do everything. Only for web/routes/manage.py, after checking
+    who is asking. The `cookie` arguments are ignored."""
+
+    def __init__(self, base_url: str, key: str, transport: httpx.BaseTransport | None = None):
+        super().__init__(base_url, transport)
+        self._key = key
+
+    def _auth(self, cookie: str) -> dict[str, str]:
+        return {"X-Api-Key": self._key}

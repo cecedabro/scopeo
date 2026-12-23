@@ -1,0 +1,12 @@
+{% extends "_app.html" %}
+{% block body %}
+<div class="ask">
+  <h1>{{ t("ask_" ~ what) }}</h1>
+  <p><strong>{{ title }}</strong></p>
+  <p>{{ t("ask_" ~ what ~ "_text") }}{% if series and what == "cancel" %} {{ t("ask_cancel_series") }}{% endif %}</p>
+  <form method="post" action="{{ action }}">
+    <button class="button {{ 'danger' if what == 'delete' else 'primary' }} wide" type="submit" data-busy="{{ t('one_moment') }}">{{ t("yes_" ~ what) }}</button>
+  </form>
+  <a class="button wide" href="{{ back }}">{{ t("no_keep") }}</a>
+</div>
+{% endblock %}

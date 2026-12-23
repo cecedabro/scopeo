@@ -148,3 +148,18 @@ def page_slice(items: list, page: int, per_page: int) -> tuple[list, bool, bool]
     has_prev = page > 1
     has_next = end < len(items)
     return sliced, has_prev, has_next
+
+
+def device_name(label: str) -> str | None:
+    """ "iPhone" for the browser text a device was registered with, or None."""
+    for word, name in (
+        ("iPhone", "iPhone"),
+        ("iPad", "iPad"),
+        ("Android", "Android"),
+        ("Macintosh", "Mac"),
+        ("Windows", "Windows"),
+        ("Linux", "Linux"),
+    ):
+        if word in label:
+            return name
+    return None
