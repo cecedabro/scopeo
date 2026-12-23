@@ -1,5 +1,5 @@
 {% macro waits(row, soon) %}{{ "1" if soon and row.label in ("Looking for a download", "Requested") }}{% endmacro %}
-{% macro badge(row, soon=None) %}{% if waits(row, soon) %}<span class="badge wait">{{ t("not_out") }}</span>{% else %}<span class="badge {{ badge_class(row.label) }}">{{ tr_label(row.label) }}</span>{% endif %}{% endmacro %}
+{% macro badge(row, soon=None) %}{% if waits(row, soon) %}<span class="badge wait">{{ t("not_out") }}</span>{% else %}<span class="badge {{ badge_class(row.label) }}"{% if row.label in ("Requested", "Waiting to start", "Downloading", "Almost ready") %} data-moving{% endif %}>{{ tr_label(row.label) }}</span>{% endif %}{% endmacro %}
 {% macro details(row, soon=None) %}
 {% if row.percent is not none and row.label != "Ready to watch" %}
   <progress max="100" value="{{ row.percent }}">{{ row.percent }}%</progress>

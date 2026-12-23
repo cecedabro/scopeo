@@ -4,7 +4,8 @@
   "use strict";
   var SEARCH_DELAY = 300; // ms after the last key
   var SUGGEST_DELAY = 80;
-  var REFRESH_EVERY = 15000; // ms; Seerr itself updates once a minute
+  var REFRESH_BUSY = 5000; // ms, while something is on its way; Seerr updates as often
+  var REFRESH_IDLE = 15000;
 
   function getPage(url, signal) {
     return fetch(url, { credentials: "same-origin", signal: signal }).then(function (r) {
@@ -193,18 +194,42 @@
   });
 
   // --- status that refreshes itself ---
+  // Change only what differs, so a tap or the focus on a card is not lost and the bar can glide.
+  function update(old, fresh) {
+    if (old.isEqualNode(fresh)) return;
+    var same = old.nodeName === fresh.nodeName && old.childNodes.length === fresh.childNodes.length;
+    if (!same) return old.replaceWith(fresh);
+    if (old.nodeType !== Node.ELEMENT_NODE) {
+      old.nodeValue = fresh.nodeValue;
+      return;
+    }
+    Array.from(old.attributes).forEach(function (a) {
+      if (!fresh.hasAttribute(a.name)) old.removeAttribute(a.name);
+    });
+    Array.from(fresh.attributes).forEach(function (a) {
+      if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
+    });
+    var next = Array.from(fresh.childNodes);
+    Array.from(old.childNodes).forEach(function (child, i) {
+      update(child, next[i]);
+    });
+  }
+
   function refresh() {
     var old = document.querySelector("[data-live]");
-    if (!old || document.hidden) return;
-    getPage(location.href)
+    if (!old || document.hidden) return Promise.resolve();
+    return getPage(location.href)
       .then(function (page) {
         var fresh = page.doc.querySelector("[data-live]");
-        if (page.response.ok && fresh && old.isConnected && fresh.innerHTML !== old.innerHTML) {
-          old.replaceWith(fresh);
-        }
+        if (page.response.ok && fresh && old.isConnected) update(old, fresh);
       })
       .catch(function () {}); // offline for a moment: the next round tries again
   }
-  setInterval(refresh, REFRESH_EVERY);
+  (function again() {
+    var busy = document.querySelector("[data-live] [data-moving]");
+    setTimeout(function () {
+      refresh().then(again);
+    }, busy ? REFRESH_BUSY : REFRESH_IDLE);
+  })();
   document.addEventListener("visibilitychange", refresh);
 })();

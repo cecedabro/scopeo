@@ -110,3 +110,9 @@ def test_new_request_does_not_sound_stuck():
     assert settle(row(), asked, {}, NOW).label == "Requested"
     assert settle(row(), asked, {}, NOW + timedelta(minutes=5)).label == "Looking for a download"
     assert settle(row(), "nonsense", {}, NOW).label == "Looking for a download"
+
+
+def test_requests_that_move_are_refreshed_faster(signed_in):  # noqa: F811
+    client, _ = signed_in
+    body = client.get("/requests").text
+    assert body.count("data-moving") == 1  # the download, not the one waiting for approval

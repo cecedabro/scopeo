@@ -1,5 +1,5 @@
 """What a request says between the moments Seerr reports. Seerr asks Radarr and Sonarr about downloads
-once a minute, and only knows a title is ready once Jellyfin has it. Without this, a film that just
+every few seconds, and only knows a title is ready once Jellyfin has it. Without this, a film that just
 finished downloading would say "Looking for a download" again."""
 
 from dataclasses import replace
