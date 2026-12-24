@@ -94,3 +94,19 @@ class CinemaFilm(Base):
     film_year: Mapped[str | None] = mapped_column(String(4))
     poster_url: Mapped[str | None] = mapped_column(Text)
     looked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class DownloadEvent(Base):
+    """One step in the life of a request: asked, found, connecting, downloading and so on
+    (services/downloads.py). `download_id` is the torrent, empty for what a person did."""
+
+    __tablename__ = "download_events"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    kind: Mapped[str] = mapped_column(String(5))  # "movie" or "tv"
+    tmdb_id: Mapped[int] = mapped_column(Integer)
+    title: Mapped[str] = mapped_column(String(200))
+    state: Mapped[str] = mapped_column(String(16))
+    detail: Mapped[str] = mapped_column(String(300), default="")
+    download_id: Mapped[str | None] = mapped_column(String(80))
+    __table_args__ = (Index("ix_download_events_title", "kind", "tmdb_id", "id"),)

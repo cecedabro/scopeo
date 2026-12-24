@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     # Encrypts the stored Seerr sessions. Changing it logs everyone out of Seerr (not out of Scopeo).
     secret_key: str = "dev-only-change-me"
 
+    timezone: str = "Europe/Amsterdam"  # for the times in the history of a request
     invite_hours: int = 48
     device_days: int = 365
     # Failed attempts allowed per window (see services/ratelimit.py).

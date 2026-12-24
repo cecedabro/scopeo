@@ -31,7 +31,7 @@ def combine_downloads(entries: list[dict]) -> dict | None:
     1. No entries -> None.
     2. size = the sum of entry.get("size") or 0; sizeLeft = the sum of entry.get("sizeLeft") or 0.
     3. status: if any entry has download_state "downloading" -> "downloading"; else if any has
-        "problem" -> "failed"; else if all have "importing" -> "completed"; else "paused".
+        "problem" -> "failed"; else if any has "connecting" -> "connecting"; else if all have "importing" -> "completed"; else "paused".
     4. timeLeft: the entry["timeLeft"] string with the largest time_to_seconds (ignore entries where
         that is None); None when there is none.
     5. Return {"size": ..., "sizeLeft": ..., "status": ..., "timeLeft": ...} with exactly these keys.
@@ -47,6 +47,8 @@ def combine_downloads(entries: list[dict]) -> dict | None:
         status = "downloading"
     elif "problem" in states:
         status = "failed"
+    elif "connecting" in states:
+        status = "connecting"
     elif all(s == "importing" for s in states):
         status = "completed"
     else:
@@ -63,15 +65,16 @@ def download_note(entries: list[dict]) -> str | None:
     """A short text about how many downloads a request has.
 
     1. Fewer than 2 entries -> None.
-    2. Count the entries per download_state: "downloading", "importing", "waiting", "problem".
+    2. Count the entries per download_state: "downloading", "importing", "connecting",
+       "waiting", "problem".
     3. Text: f"{len(entries)} downloads: " followed by the non-zero counts joined with ", ", each as
-       f"{count} {state}" in the order downloading, importing, waiting, problem.
+       f"{count} {state}" in that order.
        Example: "4 downloads: 2 downloading, 1 importing, 1 waiting".
     """
     if len(entries) < 2:
         return None
 
-    states_order = ["downloading", "importing", "waiting", "problem"]
+    states_order = ["downloading", "importing", "connecting", "waiting", "problem"]
     counts = {s: 0 for s in states_order}
     for e in entries:
         ds = download_state(e)

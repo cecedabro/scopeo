@@ -206,6 +206,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .badge:has(.phase-icon) { display: inline-flex; align-items: center; gap: var(--space-2); }
 .phase-icon { flex: none; width: var(--icon); height: var(--icon); overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .phase-icon .ring { stroke-dasharray: 30 70; }
+.phase-icon .dot { fill: currentColor; }
 .phase-icon .tick { stroke-dasharray: 1; }
 .phase-icon g, .phase-icon path, .phase-icon circle { transform-box: view-box; transform-origin: 50% 50%; }
 [data-phase="looking"] .badge { color: var(--accent); border-color: var(--accent); }
@@ -213,13 +214,15 @@ progress::-moz-progress-bar { background: var(--accent); }
 .bar progress { display: block; }
 .thumb { position: relative; }
 /* The poster is dark at first and gets its colours from below while the film comes in. */
-.js [data-phase="downloading"] { --done: 0; }
+.js [data-phase="downloading"], .js [data-phase="connecting"] { --done: 0; }
 .thumb::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--scrim); transform: scaleY(0); transform-origin: top; transition: transform 1s var(--glide); }
-.js [data-phase="downloading"] .thumb::before { transform: scaleY(calc(1 - var(--done) / 100)); }
+.js [data-phase="downloading"] .thumb::before, .js [data-phase="connecting"] .thumb::before { transform: scaleY(calc(1 - var(--done) / 100)); }
 
 @media (prefers-reduced-motion: no-preference) {
   .seek { animation: seek 2.4s ease-in-out infinite; }
   [data-phase="waiting"] .hand { animation: turn 4s linear infinite; }
+  .wave { animation: wave 2s ease-out infinite; }
+  .wave.late { animation-delay: 1s; }
   .drop { animation: drop 1.4s ease-in infinite; }
   .ring { animation: turn 0.9s linear infinite; }
   [data-phase="looking"] .thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, var(--light) 50%, transparent 65%); animation: sweep 2.8s ease-in-out infinite; }
@@ -237,6 +240,7 @@ progress::-moz-progress-bar { background: var(--accent); }
   .quick.sending .poster { animation: breathe 0.9s ease-in-out infinite; }
 }
 @keyframes seek { 0%, 100% { transform: translate(-1px, 0); } 25% { transform: translate(0, -1px); } 50% { transform: translate(1px, 0); } 75% { transform: translate(0, 1px); } }
+@keyframes wave { from { transform: scale(0.2); opacity: 1; } to { transform: scale(1.1); opacity: 0; } }
 @keyframes turn { to { transform: rotate(1turn); } }
 @keyframes drop { 0% { transform: translateY(-3px); opacity: 0; } 35%, 70% { opacity: 1; } 100% { transform: translateY(3px); opacity: 0; } }
 @keyframes sweep { 0%, 15% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
@@ -289,3 +293,8 @@ progress::-moz-progress-bar { background: var(--accent); }
   /* A long list of seasons scrolls under its button, which stays in view once something is ticked. */
   .seasons .button:not(:disabled) { position: sticky; bottom: var(--space-3); }
 }
+
+/* The history of a request, on its title page (administrators). */
+.steps summary { cursor: pointer; padding-block: var(--space-3); }
+.steps ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
+.steps li { overflow-wrap: anywhere; }

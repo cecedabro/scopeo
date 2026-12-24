@@ -94,6 +94,8 @@
       <p>{{ item.overview }}</p>
       {% if item.cast %}<p class="muted">{{ t("with") }}: {{ item.cast|join(", ") }}</p>{% endif %}
       {% if item.trailer_url %}<p><a class="button ghost" href="{{ item.trailer_url }}" target="_blank" rel="noopener noreferrer">▶ {{ t("trailer") }}</a></p>{% endif %}
+      {% if steps %}<details class="steps"><summary>{{ t("what_happened") }}</summary>
+      <ol>{% for s in steps %}<li><time class="muted">{{ s.at.astimezone(zone).strftime("%d-%m %H:%M:%S") }}</time> {{ t("step_" ~ s.state) }}{% if s.detail %} <span class="muted">{{ s.detail }}</span>{% endif %}</li>{% endfor %}</ol></details>{% endif %}
       {% if can_delete %}<p><a class="button ghost danger-text" href="/title/{{ item.media_type }}/{{ item.tmdb_id }}/delete">{{ t("delete_title") }}</a></p>{% endif %}
     </div>
   </div>

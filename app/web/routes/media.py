@@ -5,6 +5,7 @@ from dataclasses import replace
 from datetime import UTC, date, datetime
 from typing import NamedTuple
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, BackgroundTasks, Depends, Form, Request
 from fastapi.responses import RedirectResponse
@@ -13,11 +14,13 @@ from sqlalchemy.orm import Session
 from app.clients import seerr_parse
 from app.clients.seerr import SeerrClient, SeerrError, SeerrForbidden, SeerrSessionExpired
 from app.clients.types import Details, MyRequest, SearchResult
+from app.config import get_settings
 from app.db import get_db
 from app.models import Device
 from app.services import (
     cinema_list,
     devices,
+    downloads,
     filters,
     inputs,
     labels,
@@ -28,7 +31,7 @@ from app.services import (
     status,
     texts,
 )
-from app.web.deps import Keys, get_keys, get_seerr, require_device
+from app.web.deps import Keys, get_keys, get_seerr, get_watcher, require_device
 from app.web.page import language, render
 from app.web.routes.cinema import as_results, match_later, movie_states
 from app.web.routes.suggest import known, warm
@@ -39,6 +42,15 @@ NEWEST = 12
 SHELF = 20  # films of De Uitkijk on the first page; the rest is on /uitkijk
 UNAVAILABLE = 503  # not 502 or 504: Cloudflare replaces those pages with its own
 DONE = ("cancelled", "removed", "deleted")  # what /requests can say was just done
+# Labels for which it pays to look at the downloads more often.
+ON_ITS_WAY = (
+    "Requested",
+    "Looking for a download",
+    "Waiting to start",
+    "Connecting",
+    "Downloading",
+    "Almost ready",
+)
 MANY_SEASONS = 5  # above this, choosing seasons is the main button instead of "all seasons"
 # name -> TMDB genre id for films, and for series (None: no such genre there)
 GENRES = {
@@ -132,13 +144,14 @@ def my_requests(
     db: Session = Depends(get_db),
     seerr: SeerrClient = Depends(get_seerr),
     keys: Keys | None = Depends(get_keys),
+    watcher: downloads.Watcher | None = Depends(get_watcher),
 ):
     cookie = devices.seerr_cookie(device)
     if cookie is None:
         return RedirectResponse("/", status_code=303)
     try:
         raw = seerr.my_requests(cookie, device.user.seerr_user_id)
-        mine = [seerr_parse.parse_request(r) for r in raw.get("results", [])]
+        mine = [_newer(watcher, seerr_parse.parse_request(r)) for r in raw.get("results", [])]
         titles, posters, soon = {}, {}, {}
         for req in mine:
             card = known_card(seerr, cookie, req.media_type, req.tmdb_id)
@@ -158,6 +171,8 @@ def my_requests(
         status.settle(r, asked_at.get((r.media_type, r.tmdb_id)), _DOWNLOADING, now)
         for r in labels.merge_rows(mine, titles)
     ]
+    if watcher and any(r.label in ON_ITS_WAY for r in rows):
+        watcher.watch()
     lang = language(request)
     asked = None
     if request.query_params.get("requested") == "1":
@@ -320,18 +335,27 @@ def search(
     )
 
 
-def _title_progress(raw: dict, tmdb_id: int, media_type: str, title: str):
+def _newer(watcher: downloads.Watcher | None, req: MyRequest) -> MyRequest:
+    """The request with its downloads as Radarr or Sonarr has them now, when we know."""
+    found = watcher.entries(req.media_type, req.tmdb_id) if watcher else None
+    return req if found is None else replace(req, downloads=found)
+
+
+def _title_progress(raw: dict, tmdb_id: int, media_type: str, title: str, watcher):
     """The same status row as on the requests page, once Radarr or Sonarr has the title."""
     media = raw.get("mediaInfo") or {}
     if media.get("status") not in (3, 4):
         return None
-    downloads = tuple(media.get("downloadStatus") or ())
-    if media["status"] == 4 and not downloads:
+    entries = tuple(media.get("downloadStatus") or ())
+    req = _newer(watcher, MyRequest(0, tmdb_id, media_type, 2, media["status"], entries))
+    if media["status"] == 4 and not req.downloads:
         return None
-    req = MyRequest(0, tmdb_id, media_type, 2, media["status"], downloads)
     row = labels.merge_rows([req], {tmdb_id: title})[0]
     asked = max((r.get("createdAt") or "" for r in media.get("requests") or ()), default=None)
-    return status.settle(row, asked, _DOWNLOADING, datetime.now(UTC))
+    row = status.settle(row, asked, _DOWNLOADING, datetime.now(UTC))
+    if watcher and row.label in ON_ITS_WAY:
+        watcher.watch()
+    return row
 
 
 def _or_empty(call, *args) -> dict:
@@ -370,6 +394,7 @@ def title_page(
     db: Session = Depends(get_db),
     seerr: SeerrClient = Depends(get_seerr),
     keys: Keys | None = Depends(get_keys),
+    watcher: downloads.Watcher | None = Depends(get_watcher),
 ):
     cookie = devices.seerr_cookie(device)
     if cookie is None:
@@ -405,7 +430,7 @@ def title_page(
         "title.html",
         username=device.user.username,
         item=details,
-        row=_title_progress(raw, tmdb, kind, details.title),
+        row=_title_progress(raw, tmdb, kind, details.title, watcher),
         seasons=numbers,
         states=states,
         missing=[n for n in numbers if n not in states],
@@ -417,6 +442,8 @@ def title_page(
         and device.user.is_admin
         and details.status in ("available", "partial"),
         soon=release.soon(raw, kind, date.today()),
+        steps=downloads.history(db, kind, tmdb) if device.user.is_admin else [],
+        zone=ZoneInfo(get_settings().timezone),
         similar=filters.without_noise(seerr_parse.parse_search(similar.result())),
     )
 
@@ -471,4 +498,8 @@ def make_request(
         "id"
     ):  # Seerr answers 202 without a request when there is nothing left to ask for
         return problem(request, device, 409, "request_failed", back)
+    card = known_card(seerr, cookie, kind, tmdb)
+    asked = ", ".join(filter(None, (device.user.username, picture)))
+    downloads.record(db, kind, tmdb, card.title if card else "", "requested", asked)
+    db.commit()
     return RedirectResponse(target, status_code=303)

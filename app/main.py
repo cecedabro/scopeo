@@ -1,6 +1,7 @@
 """The FastAPI app (human-owned). Request flow: `guard` (CSRF, gate, headers) -> a route -> services."""
 
 import logging
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
@@ -9,8 +10,9 @@ from fastapi.staticfiles import StaticFiles
 from app.config import get_settings
 from app.db import SessionLocal
 from app.services import devices
+from app.services.downloads import Watcher
 from app.web import gate
-from app.web.deps import NoDevice
+from app.web.deps import NoDevice, get_keys
 from app.web.responses import APP_DIR, STATIC_VERSION
 from app.web.routes import cinema, manage, media, pages, suggest
 from app.web.routes import gate as gate_routes
@@ -18,7 +20,19 @@ from app.web.routes import gate as gate_routes
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
 settings = get_settings()
 
-app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    keys = get_keys()
+    if keys:
+        app.state.watcher = Watcher({"movie": keys.radarr, "tv": keys.sonarr}, SessionLocal)
+        app.state.watcher.start()
+    yield
+    if keys:
+        app.state.watcher.stop()
+
+
+app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(gate_routes.router)
 app.include_router(pages.router)

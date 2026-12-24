@@ -45,13 +45,13 @@ def badge_class(label: str) -> str:
     """TODO (task B06). The css class for a request label (one of the labels of request_label()).
 
     1. "Ready to watch" -> "good".
-    2. "Downloading", "Almost ready", "Partly ready" -> "busy".
+    2. "Connecting", "Downloading", "Almost ready", "Partly ready" -> "busy".
     3. "Declined", "Problem, looking into it" -> "bad".
     4. Anything else -> "wait".
     """
     if label == "Ready to watch":
         return "good"
-    if label in ("Downloading", "Almost ready", "Partly ready"):
+    if label in ("Connecting", "Downloading", "Almost ready", "Partly ready"):
         return "busy"
     if label in ("Declined", "Problem, looking into it"):
         return "bad"
@@ -67,6 +67,7 @@ def phase(label: str, soon: object = None) -> str:
         "Looking for a download": "looking",
         "Waiting to start": "waiting",
         "Waiting for approval": "waiting",
+        "Connecting": "connecting",
         "Downloading": "downloading",
         "Almost ready": "almost",
         "Ready to watch": "ready",
@@ -81,6 +82,7 @@ def label_hint(label: str) -> str | None:
         "Requested": "hint_requested",
         "Looking for a download": "hint_looking",
         "Waiting to start": "hint_waiting",
+        "Connecting": "hint_connecting",
         "Almost ready": "hint_almost",
         "Waiting for approval": "hint_approval",
     }.get(label)
@@ -128,13 +130,15 @@ def summary_line(rows: list[Row]) -> str:
     return part
 
 
-def bar_text(percent: int | None, eta: str | None, size: str | None) -> str:
+def bar_text(
+    percent: int | None, eta: str | None, size: str | None, speed: str | None = None
+) -> str:
     """Return the text next to a progress bar.
 
     1. percent is None -> "" (empty string).
     2. Start with f"{percent}%".
     3. If size is truthy append f" of {size}".
-    4. If eta is truthy append f", {eta} left".
+    4. If speed is truthy append f", {speed}"; if eta is truthy append f", {eta} left".
        Examples: "42% of 8.1 GB, about 2 h left", "100%", "7% of 1.0 GB".
     """
     if percent is None:
@@ -142,6 +146,8 @@ def bar_text(percent: int | None, eta: str | None, size: str | None) -> str:
     parts = [f"{percent}%"]
     if size:
         parts.append(f" of {size}")
+    if speed:
+        parts.append(f", {speed}")
     if eta:
         parts.append(f", {eta} left")
     return "".join(parts)

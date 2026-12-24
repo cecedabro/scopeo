@@ -19,6 +19,11 @@ combined), English and Dutch, Dockerfile and CI. Agent loops A-D are done and me
 **Deploy notes:** only cloudflared may reach the pod (NetworkPolicy): rate limits trust `CF-Connecting-IP`.
 **Left:** image release, manifests, secrets, tunnel hostname, first real login test.
 
+**Update 2026-12-24 (0.11.0):** the poller is back, inside the one pod (`app/services/downloads.py`), with the Radarr and
+Sonarr keys that were already there for cancelling. Seerr leaves out why a download has the status "warning", so a
+torrent without connections looked like a broken one. It only reads the queue (and asks them to refresh it).
+History: table `download_events`, 90 days; `python -m app.cli history [title]`, or "What happened" on a title page.
+
 ## How the agent builds (local agent loop)
 Process from `local-ai-agent/docs/AGENT-LOOP.md`, tuned by the Dewdrop session:
 - Claude writes ALL glue (routes, templates, models, migrations, wiring) and every security-sensitive part; the agent

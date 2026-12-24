@@ -14,7 +14,7 @@ from app.clients.arr import ArrError
 from app.clients.seerr import SeerrClient, SeerrError, SeerrMissing, SeerrSessionExpired
 from app.db import get_db
 from app.models import Device
-from app.services import audit, devices, inputs, removal
+from app.services import audit, devices, downloads, inputs, removal
 from app.web.deps import Keys, get_keys, get_seerr, require_device
 from app.web.page import render
 from app.web.routes.media import UNAVAILABLE, known_card, problem, signed_out
@@ -112,6 +112,8 @@ def remove_request(
         log.warning("removing request %s failed: %s", request_id, exc)
         return problem(request, device, UNAVAILABLE, "remove_failed", "/requests")
     audit.log(db, "request_removed", device.user.username, f"{kind} {tmdb} {name}")
+    if not ready:
+        downloads.record(db, kind, tmdb, name, "cancelled", device.user.username)
     db.commit()
     return RedirectResponse(
         "/requests?done=" + ("removed" if ready else "cancelled"), status_code=303
@@ -178,6 +180,7 @@ def delete_title(
         log.warning("deleting %s %s failed: %s", kind, tmdb, exc)
         return problem(request, device, UNAVAILABLE, "remove_failed", back)
     audit.log(db, "title_deleted", device.user.username, f"{kind} {tmdb} {name}")
+    downloads.record(db, kind, tmdb, name, "deleted", device.user.username)
     db.commit()
     threading.Thread(target=_forget_later, args=(keys, tmdb, kind), daemon=True).start()
     return RedirectResponse("/requests?done=deleted", status_code=303)

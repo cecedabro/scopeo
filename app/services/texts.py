@@ -16,6 +16,7 @@ _LABELS = {
     "Almost ready": "Bijna klaar",
     "Problem, looking into it": "Probleem, wordt uitgezocht",
     "Waiting to start": "Wacht om te beginnen",
+    "Connecting": "Verbinding maken",
     "Partly ready": "Deels klaar",
     "Looking for a download": "Download wordt gezocht",
     "Requested": "Aangevraagd",
@@ -198,19 +199,24 @@ def translate_note(note: str | None, lang: str) -> str | None:
     words = {
         "downloading": "bezig",
         "importing": "wordt verwerkt",
+        "connecting": "maakt verbinding",
         "waiting": "wachtend",
         "problem": "probleem",
     }
-    return re.sub(r"\b(downloading|importing|waiting|problem)\b", lambda m: words[m.group(1)], note)
+    return re.sub(
+        r"\b(downloading|importing|connecting|waiting|problem)\b", lambda m: words[m.group(1)], note
+    )
 
 
-def translate_bar(percent: int | None, eta: str | None, size: str | None, lang: str) -> str:
+def translate_bar(
+    percent: int | None, eta: str | None, size: str | None, speed: str | None, lang: str
+) -> str:
     """The text next to a progress bar; bar_text() for English."""
     if lang != "nl":
-        return bar_text(percent, eta, size)
+        return bar_text(percent, eta, size, speed)
     if percent is None:
         return ""
-    text = f"{percent}%" + (f" van {size}" if size else "")
+    text = f"{percent}%" + (f" van {size}" if size else "") + (f", {speed}" if speed else "")
     return text + (f", nog {translate_eta(eta, lang)}" if eta else "")
 
 
@@ -243,6 +249,27 @@ _UI.update(
             "Found. The download starts soon.",
             "Gevonden. De download begint zo.",
         ),
+        "hint_connecting": (
+            "Found. We are connecting to people who share it.",
+            "Gevonden. We maken verbinding met mensen die hem delen.",
+        ),
+        "hint_quiet": (
+            "Nobody is sharing this right now. It goes on by itself as soon as someone does.",
+            "Op dit moment deelt niemand dit. Het gaat vanzelf verder zodra iemand dat doet.",
+        ),
+        "what_happened": ("What happened", "Wat er gebeurde"),
+        "step_requested": ("Requested", "Aangevraagd"),
+        "step_cancelled": ("Cancelled", "Geannuleerd"),
+        "step_deleted": ("Deleted", "Verwijderd"),
+        "step_found": ("Found", "Gevonden"),
+        "step_waiting": ("Waiting to start", "Wacht om te beginnen"),
+        "step_connecting": ("Connecting", "Verbinding maken"),
+        "step_downloading": ("Downloading", "Downloaden"),
+        "step_importing": ("Downloaded, going to Jellyfin", "Gedownload, gaat naar Jellyfin"),
+        "step_problem": ("Problem", "Probleem"),
+        "step_imported": ("In the library", "In de bibliotheek"),
+        "step_failed": ("Download failed", "Download mislukt"),
+        "step_gone": ("Download removed", "Download verwijderd"),
         "hint_almost": (
             "Downloaded. It will be in Jellyfin soon.",
             "Gedownload. Hij staat zo in Jellyfin.",

@@ -20,7 +20,7 @@ def request_label(request_status: int, media_status: int, state: str | None) -> 
     4. state == "downloading" -> "Downloading"
     5. state == "importing" -> "Almost ready"
     6. state == "problem" -> "Problem, looking into it"
-    7. state == "waiting" -> "Waiting to start"
+    7. state == "waiting" -> "Waiting to start"; "connecting" -> "Connecting"
     8. media_status == 4 -> "Partly ready"
     9. media_status == 3 -> "Looking for a download"
     10. otherwise -> "Requested"
@@ -37,6 +37,8 @@ def request_label(request_status: int, media_status: int, state: str | None) -> 
         return "Almost ready"
     if state == "problem":
         return "Problem, looking into it"
+    if state == "connecting":
+        return "Connecting"
     if state == "waiting":
         return "Waiting to start"
     if media_status == 4:
@@ -64,11 +66,28 @@ def merge_rows(requests: list[MyRequest], titles: dict[int, str]) -> list[Row]:
         else:
             p = e = s = None
 
+        speeds = [d["speed"] for d in downloads if d.get("speed") is not None]
+        speed = human_size(sum(speeds)) + "/s" if speeds and state == "downloading" else None
+        quiet = state == "connecting" and all(d.get("quiet") for d in downloads)
         note = download_note(downloads)
         rows.append(
-            Row(title, req.media_type, label, state, p, e, s, note, req.tmdb_id, req.request_id)
+            Row(
+                title,
+                req.media_type,
+                label,
+                state,
+                p,
+                e if state != "connecting" else None,  # a guess from when it still moved
+                s,
+                note,
+                req.tmdb_id,
+                req.request_id,
+                speed,
+                quiet,
+            )
         )
 
-    active = [r for r in rows if r.state in ("downloading", "importing")]
-    inactive = [r for r in rows if r.state not in ("downloading", "importing")]
+    busy = ("downloading", "importing", "connecting")
+    active = [r for r in rows if r.state in busy]
+    inactive = [r for r in rows if r.state not in busy]
     return active + inactive

@@ -33,7 +33,7 @@ def test_a04_percent_edges():
         ({"status": "queued"}, "waiting"),
         ({"status": "delay"}, "waiting"),
         ({"status": "failed"}, "problem"),
-        ({"status": "warning"}, "problem"),
+        ({"status": "warning"}, "connecting"),
         ({"status": "downloadClientUnavailable"}, "problem"),
         ({"status": "something new"}, "waiting"),
         ({}, "waiting"),

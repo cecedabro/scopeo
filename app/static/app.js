@@ -5,7 +5,7 @@
   "use strict";
   var SEARCH_DELAY = 300; // ms after the last key
   var SUGGEST_DELAY = 80;
-  var REFRESH_BUSY = 5000; // ms, while something is on its way; Seerr updates as often
+  var REFRESH_BUSY = 2000; // ms, while something is on its way (services/downloads.py: BUSY)
   var REFRESH_IDLE = 15000;
   var KEEP = 5 * 60000; // how long a page fetched ahead may be shown; its status is refreshed at once
   var AHEAD = 12; // titles fetched ahead per screen, one after the other

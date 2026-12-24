@@ -2,6 +2,8 @@
 An "entry" is one item of Seerr's `media.downloadStatus`, e.g.
 {"size": 8709331129, "sizeLeft": 6498271232, "status": "downloading", "timeLeft": "02:31:54"}."""
 
+import re
+
 
 def percent(size: int, size_left: int) -> int:
     """TODO (task A04). Whole percent downloaded, rounded down, always between 0 and 100.
@@ -17,20 +19,27 @@ def percent(size: int, size_left: int) -> int:
 
 
 def download_state(entry: dict) -> str:
-    """TODO (task A05). One of "downloading", "importing", "waiting", "problem".
+    """One of "downloading", "importing", "connecting", "waiting", "problem".
+
+    0. An entry of services/downloads.py knows better and says so itself: entry["state"].
 
     1. status = entry.get("status", "").
     2. "importing" if status == "completed", or if entry has a truthy "size" and entry.get("sizeLeft") == 0.
     3. "downloading" if status == "downloading".
-    4. "problem" if status is "failed", "warning" or "downloadClientUnavailable".
-    5. everything else (paused, queued, delay, unknown, empty entry) -> "waiting".
+    4. "connecting" if status is "warning": nearly always a torrent nobody is connected to yet.
+    5. "problem" if status is "failed" or "downloadClientUnavailable".
+    6. everything else (paused, queued, delay, unknown, empty entry) -> "waiting".
     """
+    if entry.get("state"):
+        return entry["state"]
     status = entry.get("status", "")
     if status == "completed" or (entry.get("size") and entry.get("sizeLeft") == 0):
         return "importing"
     if status == "downloading":
         return "downloading"
-    if status in ("failed", "warning", "downloadClientUnavailable"):
+    if status in ("warning", "connecting"):
+        return "connecting"
+    if status in ("failed", "downloadClientUnavailable"):
         return "problem"
     return "waiting"
 
@@ -62,6 +71,8 @@ def eta_text(time_left: str | None) -> str | None:
     """
     if not time_left or not isinstance(time_left, str):
         return None
+    if re.fullmatch(r"\d+\.\d+:\d+:\d+", time_left):  # days in front
+        return "more than a day"
     parts = time_left.split(":")
     if len(parts) != 3 or not all(p.isdigit() for p in parts):
         return None

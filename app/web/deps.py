@@ -9,6 +9,7 @@ from app.config import get_settings
 from app.db import get_db
 from app.models import Device
 from app.services import devices
+from app.services.downloads import Watcher
 from app.web.gate import COOKIE
 
 
@@ -37,6 +38,11 @@ def get_keys() -> Keys | None:
         ArrClient(s.radarr_url, s.radarr_api_key, "movie"),
         ArrClient(s.sonarr_url, s.sonarr_api_key, "series"),
     )
+
+
+def get_watcher(request: Request) -> Watcher | None:
+    """What is being downloaded, or None without the keys of Radarr and Sonarr."""
+    return getattr(request.app.state, "watcher", None)
 
 
 def require_device(request: Request, db: Session = Depends(get_db)) -> Device:

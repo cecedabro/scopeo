@@ -35,13 +35,17 @@ class Row:
     title: str
     media_type: str
     label: str
-    state: str | None  # "downloading", "importing", "waiting", "problem" or None (no download yet)
+    state: (
+        str | None
+    )  # "downloading", "importing", "connecting", "waiting", "problem" or None (no download yet)
     percent: int | None
     eta: str | None
     size: str | None
     note: str | None = None  # set when a request has several downloads
     tmdb_id: int | None = None  # for the link to the title page
     request_id: int | None = field(default=None, compare=False)
+    speed: str | None = None  # "3.4 MB/s"
+    quiet: bool = False  # nobody has been sharing it for a while
 
 
 @dataclass(frozen=True)

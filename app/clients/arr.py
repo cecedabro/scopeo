@@ -1,5 +1,5 @@
-"""Radarr and Sonarr, only for stopping downloads and removing titles. Their API keys give full control,
-so nothing else in Scopeo may use this, and every caller first checks who is asking (web/routes/manage.py)."""
+"""Radarr and Sonarr. Their API keys give full control. Two places use this: web/routes/manage.py stops
+downloads and removes titles, after checking who is asking, and services/downloads.py only reads the queue."""
 
 import httpx
 
@@ -43,6 +43,27 @@ class ArrClient:
         found = self._call("GET", "/queue/details", params={f"{self.kind}Id": item_id})
         # Checked again here: a filter that is ignored must never remove someone else's download.
         return [d for d in found if d.get(f"{self.kind}Id") == item_id]
+
+    def queue(self) -> list[dict]:
+        """Everything that is being downloaded, each with its title."""
+        name = self.kind.capitalize()
+        params = {"pageSize": 1000, f"include{name}": "true", f"includeUnknown{name}Items": "false"}
+        return self._call("GET", "/queue", params=params).get("records") or []
+
+    def refresh_downloads(self) -> None:
+        """Have it ask qBittorrent how far everything is. It does so by itself too, but less often."""
+        self._call("POST", "/command", json={"name": "RefreshMonitoredDownloads"})
+
+    def outcome(self, download_id: str) -> tuple[str, str]:
+        """How a download that left the queue ended: "imported", "failed" or "gone" (removed), and why."""
+        found = self._call("GET", "/history", params={"downloadId": download_id, "pageSize": 50})
+        mine = [r for r in found.get("records") or () if r.get("downloadId") == download_id]
+        for r in mine:
+            if r.get("eventType") == "downloadFailed":
+                return "failed", (r.get("data") or {}).get("message") or ""
+        if any(r.get("eventType") == "downloadFolderImported" for r in mine):
+            return "imported", ""
+        return "gone", ""
 
     def stop(self, downloads: list[dict]) -> None:
         """Remove downloads, their torrents and what they had fetched so far."""
