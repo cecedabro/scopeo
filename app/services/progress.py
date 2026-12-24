@@ -18,6 +18,13 @@ def percent(size: int, size_left: int) -> int:
     return max(0, min(100, done))
 
 
+def exact_percent(size: int, size_left: int) -> float:
+    """As percent(), with two decimals: the bar moves with it, whole percents would make it jump."""
+    if size <= 0:
+        return 0.0
+    return round(max(0.0, min(100.0, (size - size_left) * 100 / size)), 2)
+
+
 def download_state(entry: dict) -> str:
     """One of "downloading", "importing", "connecting", "waiting", "problem".
 

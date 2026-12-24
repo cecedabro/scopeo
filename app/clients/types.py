@@ -46,6 +46,9 @@ class Row:
     request_id: int | None = field(default=None, compare=False)
     speed: str | None = None  # "3.4 MB/s"
     quiet: bool = False  # nobody has been sharing it for a while
+    done: float | None = field(
+        default=None, compare=False
+    )  # percent for the bar, not rounded to whole
 
 
 @dataclass(frozen=True)

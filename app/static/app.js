@@ -7,6 +7,7 @@
   var SUGGEST_DELAY = 80;
   var REFRESH_BUSY = 2000; // ms, while something is on its way (services/downloads.py: BUSY)
   var REFRESH_IDLE = 15000;
+  var PACE = 2 * REFRESH_BUSY; // a look at Radarr and a refresh can just miss each other
   var KEEP = 5 * 60000; // how long a page fetched ahead may be shown; its status is refreshed at once
   var AHEAD = 12; // titles fetched ahead per screen, one after the other
 
@@ -507,12 +508,14 @@
     });
   }
 
-  // How far a download is, for the bar and the poster that fills up with it (style.css: --done).
+  // How far a download is, for the bar and the poster that fills up with it (style.css: --done). The first time
+  // it goes there quickly; after that slowly enough to be still on its way when the next refresh comes.
   function fill() {
     document.querySelectorAll("[data-live] progress").forEach(function (bar) {
       var card = bar.closest("[data-phase]");
       if (!card || card.style.getPropertyValue("--done") === String(bar.value)) return;
       card.offsetWidth; // so that it glides from where it was, also the first time
+      if (card.style.getPropertyValue("--done")) card.style.setProperty("--pace", PACE + "ms");
       card.style.setProperty("--done", bar.value);
     });
   }

@@ -11,7 +11,7 @@
 {% macro badge(row, soon=None) %}{% if waits(row, soon) %}<span class="badge wait">{{ icon("later") }}{{ t("not_out") }}</span>{% else %}<span class="badge {{ badge_class(row.label) }}"{% if row.label in ("Requested", "Waiting to start", "Connecting", "Downloading", "Almost ready") %} data-moving{% endif %}>{{ icon(phase(row.label)) }}{{ tr_label(row.label) }}</span>{% endif %}{% endmacro %}
 {% macro details(row, soon=None) %}
 {% if row.percent is not none and row.label != "Ready to watch" %}
-  <div class="bar"><progress max="100" value="{{ row.percent }}">{{ row.percent }}%</progress></div>
+  <div class="bar"><progress max="100" value="{{ row.percent if row.done is none else row.done }}">{{ row.percent }}%</progress><span class="fill"></span></div>
   <div class="muted">{{ tr_bar(row.percent, row.eta, row.size, row.speed) }}</div>
 {% endif %}
 {% if row.note %}<div class="muted">{{ tr_note(row.note) }}</div>{% endif %}

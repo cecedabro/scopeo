@@ -221,3 +221,12 @@ def test_client():
     arr = ArrClient("http://arr.test", "k", "series", httpx.MockTransport(answer))
     assert arr.queue() == [{"id": 1}]
     assert arr.outcome("A") == ("imported", "") and arr.outcome("C") == ("gone", "")
+
+
+def test_the_bar_gets_more_than_whole_percents():
+    from app.services.progress import exact_percent
+
+    assert exact_percent(3, 2) == 33.33
+    assert (
+        exact_percent(0, 0) == 0 and exact_percent(100, 150) == 0 and exact_percent(100, -5) == 100
+    )

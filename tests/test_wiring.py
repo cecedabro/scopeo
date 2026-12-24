@@ -12,6 +12,7 @@ def test_several_downloads_become_one_bar_with_a_note():
     )
     [row] = labels.merge_rows([MyRequest(1, 5, "tv", 2, 3, downloads)], {5: "Show"})
     assert (row.percent, row.state, row.eta) == (75, "downloading", "about 10 min")
+    assert row.done == 75.0
     assert row.note == "2 downloads: 1 downloading, 1 importing"
 
 

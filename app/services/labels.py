@@ -4,6 +4,7 @@ from app.clients.types import MyRequest, Row
 from app.services.progress import (
     download_state,
     eta_text,
+    exact_percent,
     human_size,
     percent,
     pick_download,
@@ -61,10 +62,11 @@ def merge_rows(requests: list[MyRequest], titles: dict[int, str]) -> list[Row]:
 
         if entry is not None:
             p = percent(entry.get("size", 0), entry.get("sizeLeft", 0))
+            done = exact_percent(entry.get("size", 0), entry.get("sizeLeft", 0))
             e = eta_text(entry.get("timeLeft"))
             s = human_size(entry["size"]) if entry.get("size") else None
         else:
-            p = e = s = None
+            p = done = e = s = None
 
         speeds = [d["speed"] for d in downloads if d.get("speed") is not None]
         speed = human_size(sum(speeds)) + "/s" if speeds and state == "downloading" else None
@@ -84,6 +86,7 @@ def merge_rows(requests: list[MyRequest], titles: dict[int, str]) -> list[Row]:
                 req.request_id,
                 speed,
                 quiet,
+                done,
             )
         )
 
