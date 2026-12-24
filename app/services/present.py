@@ -58,6 +58,23 @@ def badge_class(label: str) -> str:
     return "wait"
 
 
+def phase(label: str, soon: object = None) -> str:
+    """The stage of a request, for its icon and animation (style.css: data-phase)."""
+    if soon and label in ("Looking for a download", "Requested"):
+        return "later"
+    return {
+        "Requested": "looking",
+        "Looking for a download": "looking",
+        "Waiting to start": "waiting",
+        "Waiting for approval": "waiting",
+        "Downloading": "downloading",
+        "Almost ready": "almost",
+        "Ready to watch": "ready",
+        "Declined": "problem",
+        "Problem, looking into it": "problem",
+    }.get(label, "later")
+
+
 def label_hint(label: str) -> str | None:
     """The text key of one extra line under a label that does not explain itself, or None."""
     return {

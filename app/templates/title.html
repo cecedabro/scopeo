@@ -65,7 +65,7 @@
       {% if soon %}<p class="muted">{{ soon_text(soon) }}</p>{% endif %}
       {% endif %}
       {% if not action[1] %}
-      <div class="progress" data-live>
+      <div class="progress" data-live data-phase="{{ phase(row.label, soon) if row else '' }}">
         {% if row %}{{ badge(row, soon) }}{{ details(row, soon) }}
         {% else %}<span class="badge {{ item.status }}">{{ tr_action(action[0]) }}</span>
         {% if item.status == "available" %}<div class="muted">{{ t("hint_ready") }}</div>{% endif %}{% endif %}

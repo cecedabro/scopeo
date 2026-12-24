@@ -12,8 +12,8 @@ from app.services import devices
 from app.web import gate
 from app.web.deps import NoDevice
 from app.web.responses import APP_DIR, STATIC_VERSION
+from app.web.routes import cinema, manage, media, pages, suggest
 from app.web.routes import gate as gate_routes
-from app.web.routes import manage, media, pages, suggest
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
 settings = get_settings()
@@ -24,6 +24,7 @@ app.include_router(gate_routes.router)
 app.include_router(pages.router)
 app.include_router(media.router)
 app.include_router(suggest.router)
+app.include_router(cinema.router)
 app.include_router(manage.router)
 
 # The icon is open because a phone may fetch it without the cookie when making a home screen icon.

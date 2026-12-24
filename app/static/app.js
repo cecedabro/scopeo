@@ -63,7 +63,7 @@
   }
 
   // --- instant pages ---
-  var PAGES = /^\/(discover|requests|account|search|genre|title)(\/|$)/;
+  var PAGES = /^\/(discover|requests|account|search|genre|title|uitkijk)(\/|$)/;
   var pages = new Map(); // address -> {at, html (a promise)}: fetched ahead
   var left = new Map(); // address -> the parts of a page we left, for going back
   var turn = 0;
@@ -415,6 +415,7 @@
     document.querySelectorAll("form[data-pick]").forEach(function (form) {
       form.querySelector("button").disabled = !form.querySelector("[name=season]:checked");
     });
+    fill();
   }
   document.addEventListener("change", prepare);
   document.addEventListener("change", function (event) {
@@ -442,6 +443,48 @@
     if (event.persisted) location.reload(); // back to before a form was sent: show how it is now
   });
 
+  // --- request from a list, without leaving it ---
+  document.addEventListener("submit", function (event) {
+    var form = event.target;
+    if (!form.matches("[data-quick]")) return;
+    event.preventDefault();
+    var item = form.closest("li");
+    var button = form.querySelector("button");
+    if (button.disabled) return;
+    button.disabled = true;
+    item.classList.add("sending");
+    fetch(form.action, {
+      method: "POST",
+      credentials: "same-origin",
+      body: new URLSearchParams(new FormData(form)),
+    })
+      .then(function (r) {
+        return r.text().then(function (html) {
+          pages.clear(); // the other pages show this title differently from now on
+          left.clear();
+          var doc = parse(html);
+          item.classList.remove("sending");
+          if (!item.isConnected) return;
+          var fresh = doc.getElementById(item.id);
+          if (!r.ok || !fresh) {
+            if (!doc.querySelector(".topbar")) return location.reload();
+            swap(doc); // it says what went wrong
+            return scrollTo(0, 0);
+          }
+          var flag = fresh.querySelector(".flag");
+          if (flag) {
+            item.querySelector(".poster").append(flag);
+            form.remove();
+          } else button.textContent = button.dataset.done;
+          item.classList.add("changed");
+        });
+      })
+      .catch(function () {
+        item.classList.remove("sending"); // no connection: let them try again
+        button.disabled = false;
+      });
+  });
+
   // --- status that refreshes itself ---
   // Change only what differs, so a tap or the focus on a card is not lost and the bar can glide.
   function update(old, fresh) {
@@ -453,7 +496,7 @@
       return;
     }
     Array.from(old.attributes).forEach(function (a) {
-      if (!fresh.hasAttribute(a.name)) old.removeAttribute(a.name);
+      if (!fresh.hasAttribute(a.name) && a.name !== "style") old.removeAttribute(a.name);
     });
     Array.from(fresh.attributes).forEach(function (a) {
       if (old.getAttribute(a.name) !== a.value) old.setAttribute(a.name, a.value);
@@ -464,6 +507,54 @@
     });
   }
 
+  // How far a download is, for the bar and the poster that fills up with it (style.css: --done).
+  function fill() {
+    document.querySelectorAll("[data-live] progress").forEach(function (bar) {
+      var card = bar.closest("[data-phase]");
+      if (!card || card.style.getPropertyValue("--done") === String(bar.value)) return;
+      card.offsetWidth; // so that it glides from where it was, also the first time
+      card.style.setProperty("--done", bar.value);
+    });
+  }
+
+  // Put the cards in their new order, so that each one is compared with itself.
+  function sort(old, fresh) {
+    var list = old.querySelector(".rows");
+    var wanted = fresh.querySelector(".rows");
+    if (!list || !wanted) return;
+    function ids(ul) {
+      return Array.from(ul.children, function (e) { return e.id; }).join();
+    }
+    if (ids(list) === ids(wanted)) return; // moving a card restarts its animations
+    var mine = Array.from(list.children);
+    // The spaces between the cards too: update() compares node by node.
+    list.replaceChildren.apply(list, Array.from(wanted.childNodes, function (item) {
+      return mine.find(function (e) { return e.id === item.id; }) || item.cloneNode(true);
+    }));
+  }
+
+  // Bring `old` up to date. Cards glide to their new place, and one in a new phase gets the class "changed"
+  // for a moment: the next round takes it away again.
+  function renew(old, fresh) {
+    var cards = Array.from(old.querySelectorAll(".row-item"));
+    var before = cards.concat(old).map(function (e) {
+      return { card: e, phase: e.dataset.phase, top: e.getBoundingClientRect().top };
+    });
+    sort(old, fresh);
+    update(old, fresh);
+    fill();
+    before.forEach(function (was) {
+      if (!was.card.isConnected) return;
+      if (was.phase && was.phase !== was.card.dataset.phase) was.card.classList.add("changed");
+      var moved = was.top - was.card.getBoundingClientRect().top;
+      if (was.card === old || Math.abs(moved) < 2 || calm.matches) return;
+      was.card.animate([{ transform: "translateY(" + moved + "px)" }, { transform: "none" }], {
+        duration: 450,
+        easing: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+      });
+    });
+  }
+
   function refresh() {
     var old = document.querySelector("[data-live]");
     if (!old || document.hidden) return Promise.resolve();
@@ -471,7 +562,7 @@
       .then(function (page) {
         var fresh = page.doc.querySelector("[data-live]");
         if (!page.response.ok || !fresh || !old.isConnected) return;
-        update(old, fresh);
+        renew(old, fresh);
         remember(here(), Promise.resolve(page.html));
       })
       .catch(function () {}); // offline for a moment: the next round tries again

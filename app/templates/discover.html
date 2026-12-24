@@ -3,7 +3,8 @@
 {% block body %}
 <p class="lead">{{ t("lead") }}</p>
 <nav class="chips">
+  <a class="chip" href="/uitkijk">De Uitkijk</a>
   {% for name in genres %}<a class="chip" href="/genre/{{ name }}">{{ t("genre_" ~ name) }}</a>{% endfor %}
 </nav>
-{% for name, items in sections %}{{ shelf(t(name), items) }}{% endfor %}
+{% for name, items in sections %}{{ shelf(t(name), items, "/uitkijk" if name == "uitkijk" else None) }}{% endfor %}
 {% endblock %}

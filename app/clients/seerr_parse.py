@@ -52,6 +52,15 @@ def parse_search(raw: dict) -> list[SearchResult]:
     return results
 
 
+def movie_states(raw: dict) -> dict[int, str]:
+    """TMDB id -> SearchResult.status, from Seerr's `/api/v1/media` list. Films nobody asked for are left out."""
+    return {
+        m["tmdbId"]: STATUSES[m["status"]]
+        for m in raw.get("results", [])
+        if m.get("mediaType") == "movie" and m.get("tmdbId") and m.get("status") in STATUSES
+    }
+
+
 def parse_request(raw: dict) -> MyRequest:
     """Turn one item of Seerr's `/api/v1/request` list into a MyRequest.
 

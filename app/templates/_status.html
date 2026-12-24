@@ -1,8 +1,16 @@
+{% macro icon(phase) %}<svg class="phase-icon" viewBox="0 0 16 16" aria-hidden="true">
+{%- if phase == "looking" %}<g class="seek"><circle cx="7" cy="7" r="4"/><path d="m10 10 3.5 3.5"/></g>
+{%- elif phase == "downloading" %}<path class="drop" d="M8 2v7M5 6.5l3 3 3-3"/><path d="M3 13.5h10"/>
+{%- elif phase == "almost" %}<circle class="ring" cx="8" cy="8" r="5.5" pathLength="100"/>
+{%- elif phase == "ready" %}<path class="tick" pathLength="1" d="m3 8.5 3.5 3.5L13 4.5"/>
+{%- elif phase == "problem" %}<path d="M8 3v6M8 12.5v.1"/>
+{%- else %}<circle cx="8" cy="8" r="5.5"/><path class="hand" d="M8 8V5"/><path d="M8 8h2"/>{% endif -%}
+</svg>{% endmacro %}
 {% macro waits(row, soon) %}{{ "1" if soon and row.label in ("Looking for a download", "Requested") }}{% endmacro %}
-{% macro badge(row, soon=None) %}{% if waits(row, soon) %}<span class="badge wait">{{ t("not_out") }}</span>{% else %}<span class="badge {{ badge_class(row.label) }}"{% if row.label in ("Requested", "Waiting to start", "Downloading", "Almost ready") %} data-moving{% endif %}>{{ tr_label(row.label) }}</span>{% endif %}{% endmacro %}
+{% macro badge(row, soon=None) %}{% if waits(row, soon) %}<span class="badge wait">{{ icon("later") }}{{ t("not_out") }}</span>{% else %}<span class="badge {{ badge_class(row.label) }}"{% if row.label in ("Requested", "Waiting to start", "Downloading", "Almost ready") %} data-moving{% endif %}>{{ icon(phase(row.label)) }}{{ tr_label(row.label) }}</span>{% endif %}{% endmacro %}
 {% macro details(row, soon=None) %}
 {% if row.percent is not none and row.label != "Ready to watch" %}
-  <progress max="100" value="{{ row.percent }}">{{ row.percent }}%</progress>
+  <div class="bar"><progress max="100" value="{{ row.percent }}">{{ row.percent }}%</progress></div>
   <div class="muted">{{ tr_bar(row.percent, row.eta, row.size) }}</div>
 {% endif %}
 {% if row.note %}<div class="muted">{{ tr_note(row.note) }}</div>{% endif %}

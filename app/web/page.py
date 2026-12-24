@@ -17,6 +17,7 @@ templates.env.globals.update(
     static=lambda name: f"/static/{name}?v={STATIC_VERSION}",
     badge_class=present.badge_class,
     label_hint=present.label_hint,
+    phase=present.phase,
     result_action=present.result_action,
 )
 

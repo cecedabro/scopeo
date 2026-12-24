@@ -1,6 +1,4 @@
-{% macro cards(items) %}
-{% for r in items %}
-  <li>
+{% macro card(r) %}
     <a class="card" href="/title/{{ r.media_type }}/{{ r.tmdb_id }}">
       <span class="poster">
         {% if r.poster_url %}<img src="{{ r.poster_url }}" alt="" loading="lazy" width="342" height="513">{% else %}<span class="noposter">{{ r.title }}</span>{% endif %}
@@ -10,6 +8,11 @@
       {% if r.dutch_title %}<span class="muted">{{ r.dutch_title }}</span>{% endif %}
       <span class="muted">{% if r.released and r.released > today %}{{ t("expected") }} {% endif %}{% if r.year %}{{ r.year }} · {% endif %}{{ t("series") if r.media_type == "tv" else t("movie") }}</span>
     </a>
+{% endmacro %}
+{% macro cards(items) %}
+{% for r in items %}
+  <li>
+{{ card(r) }}
   </li>
 {% endfor %}
 {% endmacro %}
@@ -18,11 +21,11 @@
 {{ cards(items) }}
 </ul>
 {% endmacro %}
-{% macro shelf(title, items) %}
+{% macro shelf(title, items, all=None) %}
 {% if items %}
 <section class="shelf">
   <div class="shelf-head">
-    <h2>{{ title }}</h2>
+    <h2>{% if all %}<a class="more-link" href="{{ all }}">{{ title }} <span class="muted">{{ t("see_all") }} ›</span></a>{% else %}{{ title }}{% endif %}</h2>
     <button class="slide" type="button" data-slide="-1" aria-label="{{ t('scroll_left') }}">‹</button>
     <button class="slide" type="button" data-slide="1" aria-label="{{ t('scroll_right') }}">›</button>
   </div>

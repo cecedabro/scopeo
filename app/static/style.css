@@ -50,6 +50,12 @@
   --tool-small: 2.25rem;
   --lift: -0.25rem;
   --speed: 0.15s;
+  --glide: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --light: rgb(255 255 255 / 0.28);
+  --glow: rgb(124 108 246 / 0.45);
+  --glow-good: rgb(47 191 133 / 0.5);
+  --icon: 1rem;
+  --shift: 0.75rem;
 }
 
 /* Pages fade into each other where the browser can; nothing happens where it cannot. */
@@ -195,6 +201,61 @@ progress::-moz-progress-bar { background: var(--accent); }
 .badge.bad { color: var(--bad); border-color: var(--bad); }
 .badge.wait { color: var(--wait); }
 
+/* The phases of a request: data-phase on the card (services/present.py: phase). Only transform and opacity
+   move all the time, so a long list stays light. --done (0 to 100) is set by app.js. */
+.badge:has(.phase-icon) { display: inline-flex; align-items: center; gap: var(--space-2); }
+.phase-icon { flex: none; width: var(--icon); height: var(--icon); overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.phase-icon .ring { stroke-dasharray: 30 70; }
+.phase-icon .tick { stroke-dasharray: 1; }
+.phase-icon g, .phase-icon path, .phase-icon circle { transform-box: view-box; transform-origin: 50% 50%; }
+[data-phase="looking"] .badge { color: var(--accent); border-color: var(--accent); }
+.bar { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius-pill); }
+.bar progress { display: block; }
+.thumb { position: relative; }
+/* The poster is dark at first and gets its colours from below while the film comes in. */
+.js [data-phase="downloading"] { --done: 0; }
+.thumb::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--scrim); transform: scaleY(0); transform-origin: top; transition: transform 1s var(--glide); }
+.js [data-phase="downloading"] .thumb::before { transform: scaleY(calc(1 - var(--done) / 100)); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .seek { animation: seek 2.4s ease-in-out infinite; }
+  [data-phase="waiting"] .hand { animation: turn 4s linear infinite; }
+  .drop { animation: drop 1.4s ease-in infinite; }
+  .ring { animation: turn 0.9s linear infinite; }
+  [data-phase="looking"] .thumb::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, var(--light) 50%, transparent 65%); animation: sweep 2.8s ease-in-out infinite; }
+  .js [data-phase="downloading"] .bar::after { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(var(--done) * 1%); background: linear-gradient(90deg, transparent, var(--light), transparent) no-repeat; background-size: 40% 100%; animation: shine 1.8s ease-in-out infinite; }
+  [data-phase="almost"] .bar { animation: breathe 1.6s ease-in-out infinite; }
+
+  .changed .badge { animation: pop 0.45s var(--glide); }
+  .changed .tick { animation: draw 0.5s 0.15s ease-out backwards; }
+  .row-item.changed .row, .quick.changed .poster { animation: glow 1.2s ease-out; }
+  .row-item.changed[data-phase="ready"] .row { animation: glow-good 1.6s ease-out; }
+  .changed[data-phase="ready"] .thumb img { animation: pop 0.6s var(--glide); }
+  .row-item.new { animation: arrive 0.55s var(--glide); }
+  .row-item.new .row { animation: glow 1.6s 0.3s ease-out; }
+  .quick.changed .flag { animation: pop 0.45s var(--glide); }
+  .quick.sending .poster { animation: breathe 0.9s ease-in-out infinite; }
+}
+@keyframes seek { 0%, 100% { transform: translate(-1px, 0); } 25% { transform: translate(0, -1px); } 50% { transform: translate(1px, 0); } 75% { transform: translate(0, 1px); } }
+@keyframes turn { to { transform: rotate(1turn); } }
+@keyframes drop { 0% { transform: translateY(-3px); opacity: 0; } 35%, 70% { opacity: 1; } 100% { transform: translateY(3px); opacity: 0; } }
+@keyframes sweep { 0%, 15% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
+@keyframes shine { from { background-position: -70% 0; } to { background-position: 170% 0; } }
+@keyframes breathe { 50% { opacity: 0.5; } }
+@keyframes pop { 0% { transform: scale(0.8); opacity: 0; } 60% { transform: scale(1.06); } 100% { transform: none; opacity: 1; } }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes arrive { from { transform: translateY(calc(-1 * var(--shift))); opacity: 0; } }
+@keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { border-color: var(--accent); box-shadow: 0 0 var(--space-5) 0 var(--glow); } }
+@keyframes glow-good { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 30% { border-color: var(--good); box-shadow: 0 0 var(--space-6) 0 var(--glow-good); } }
+
+/* A list where every film has its own request button. */
+.quick { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.quick form { margin: auto 0 var(--space-3); }
+.lead + .grid { margin-top: var(--space-4); }
+.quick .button { padding-inline: var(--space-2); font-size: var(--text-sm); }
+.more-link { text-decoration: none; }
+.more-link .muted { font-weight: 400; white-space: nowrap; }
+
 .muted { color: var(--text-muted); font-size: var(--text-sm); }
 .empty { color: var(--text-muted); padding: var(--space-6) 0; text-align: center; }
 .notice { padding: var(--space-3) var(--space-4); background: var(--surface); border: var(--line) solid var(--good); border-radius: var(--radius); }
@@ -217,6 +278,7 @@ progress::-moz-progress-bar { background: var(--accent); }
   .strip { margin: 0 calc(-1 * var(--space-3)); padding: 0 var(--space-3); scroll-padding: var(--space-3); }
   .strip > li { flex-basis: 38%; }
   .chips { flex-wrap: nowrap; margin-inline: calc(-1 * var(--space-3)); padding-inline: var(--space-3); }
+  .chips.wrap { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
   .detail { grid-template-columns: var(--detail-poster-small) 1fr; grid-template-rows: none; grid-template-areas: "poster head" "action action" "text text"; gap: var(--space-4) var(--space-3); }
   .detail-poster { width: 100%; }
   .detail-head h1 { font-size: var(--text-lg); }

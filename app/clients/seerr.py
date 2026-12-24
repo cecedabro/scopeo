@@ -121,6 +121,10 @@ class SeerrClient:
         kind = "movie" if media_type == "movie" else "tv"
         return self.get(f"/api/v1/{kind}/{tmdb_id}/recommendations", cookie)
 
+    def all_media(self, cookie: str) -> dict:
+        """Everything that was ever requested or is in Jellyfin: ids and status only."""
+        return self.get("/api/v1/media", cookie, params={"take": 5000, "filter": "all"})
+
     def newest_available(self, cookie: str, take: int) -> dict:
         """What was added to Jellyfin last. Only ids: titles need media_details."""
         params = {"take": take, "filter": "allavailable", "sort": "mediaAdded"}

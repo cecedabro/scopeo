@@ -9,10 +9,11 @@ from datetime import UTC, datetime
 
 from sqlalchemy import select, text
 
+from app.clients import uitkijk
 from app.config import get_settings
 from app.db import SessionLocal, engine
 from app.models import AuditEvent, Device, Invite, User
-from app.services import cliformat, devices, filters, invites, present
+from app.services import cinema_list, cliformat, devices, filters, invites, present
 from app.services.errors import UserError
 
 
@@ -136,6 +137,18 @@ def cmd_audit(args) -> int:
     return 0
 
 
+def cmd_cinema_refresh(_args) -> int:
+    with SessionLocal() as db:
+        try:
+            films = cinema_list.refresh(db, uitkijk.read, uitkijk.PAUSE)
+        except (uitkijk.CinemaError, cinema_list.ListError) as exc:
+            print(exc, file=sys.stderr)
+            return 1
+    without = sum(1 for f in films if f.year is None)
+    print(f"{len(films)} films from De Uitkijk, {without} without a year")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="python -m app.cli")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -167,6 +180,9 @@ def build_parser() -> argparse.ArgumentParser:
     au = sub.add_parser("audit")
     au.add_argument("--limit", type=int, default=30)
     au.set_defaults(fn=cmd_audit)
+    sub.add_parser(
+        "cinema-refresh", help="read the films of De Uitkijk (a daily job does this)"
+    ).set_defaults(fn=cmd_cinema_refresh)
     return p
 
 

@@ -260,6 +260,18 @@ _UI.update(
         "flag_partial": ("Partly ready", "Deels klaar"),
         "flag_processing": ("On its way", "Onderweg"),
         "flag_pending": ("Requested", "Aangevraagd"),
+        "uitkijk": ("Now at De Uitkijk", "Nu in De Uitkijk"),
+        "see_all": ("See all", "Alles"),
+        "uitkijk_lead": (
+            "Films from De Uitkijk, the cinema in Amsterdam. The list is updated every day.",
+            "Films uit De Uitkijk, het filmtheater in Amsterdam. De lijst wordt elke dag bijgewerkt.",
+        ),
+        "uitkijk_empty": ("The list is empty for now.", "De lijst is nu even leeg."),
+        "uitkijk_unknown": ("Not recognised", "Niet herkend"),
+        "uitkijk_unknown_hint": (
+            "For these we are not sure which film it is. Tap one to search for it.",
+            "Van deze weten we niet zeker welke film het is. Tik erop om te zoeken.",
+        ),
         "new_in_jellyfin": ("New in Jellyfin", "Nieuw in Jellyfin"),
         "similar": ("More like this", "Lijkt hierop"),
         "with": ("With", "Met"),

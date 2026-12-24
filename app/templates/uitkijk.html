@@ -1,0 +1,30 @@
+{% extends "_app.html" %}
+{% from "_cards.html" import card with context %}
+{% block body %}
+<h1>De Uitkijk</h1>
+<p class="lead">{{ t("uitkijk_lead") }}</p>
+{% if films %}
+<ul class="grid">
+{% for r in films %}
+  <li class="quick" id="film-{{ r.tmdb_id }}">
+    {{ card(r) }}
+    {% if r.status == "requestable" %}
+    <form method="post" action="/request" data-quick>
+      <input type="hidden" name="media_type" value="movie">
+      <input type="hidden" name="tmdb_id" value="{{ r.tmdb_id }}">
+      <input type="hidden" name="come_back" value="uitkijk">
+      <button class="button wide" data-done="{{ t('flag_pending') }}" aria-label="{{ t('request') }}: {{ r.title }}">{{ t("request") }}</button>
+    </form>
+    {% endif %}
+  </li>
+{% endfor %}
+</ul>
+{% elif not unknown %}<p class="empty">{{ t("uitkijk_empty") }}</p>{% endif %}
+{% if unknown %}
+<h2>{{ t("uitkijk_unknown") }}</h2>
+<p class="muted">{{ t("uitkijk_unknown_hint") }}</p>
+<nav class="chips wrap">
+  {% for f in unknown %}<a class="chip" href="/search?q={{ f.title[:100]|urlencode }}">{{ f.title }}{% if f.year %} ({{ f.year }}){% endif %}</a>{% endfor %}
+</nav>
+{% endif %}
+{% endblock %}

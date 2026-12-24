@@ -78,3 +78,19 @@ class AuditEvent(Base):
     event: Mapped[str] = mapped_column(String(40))
     username: Mapped[str | None] = mapped_column(String(64))
     detail: Mapped[str] = mapped_column(String(200), default="")
+
+
+class CinemaFilm(Base):
+    """One film on the homepage of De Uitkijk. `title` and `year` are the cinema's; the fields from `tmdb_id`
+    on are the film it turned out to be, empty when that is not known. `looked_at`: when we last tried."""
+
+    __tablename__ = "cinema_films"
+    slug: Mapped[str] = mapped_column(String(200), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    year: Mapped[int | None] = mapped_column(Integer)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    tmdb_id: Mapped[int | None] = mapped_column(Integer)
+    film_title: Mapped[str | None] = mapped_column(Text)
+    film_year: Mapped[str | None] = mapped_column(String(4))
+    poster_url: Mapped[str | None] = mapped_column(Text)
+    looked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

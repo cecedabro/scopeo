@@ -16,6 +16,7 @@ from app.clients.types import Details, MyRequest, SearchResult
 from app.db import get_db
 from app.models import Device
 from app.services import (
+    cinema_list,
     devices,
     filters,
     inputs,
@@ -29,11 +30,13 @@ from app.services import (
 )
 from app.web.deps import Keys, get_keys, get_seerr, require_device
 from app.web.page import language, render
+from app.web.routes.cinema import as_results, match_later, movie_states
 from app.web.routes.suggest import known, warm
 
 router = APIRouter()
 MAX_PAGE = 500  # TMDB's own limit
 NEWEST = 12
+SHELF = 20  # films of De Uitkijk on the first page; the rest is on /uitkijk
 UNAVAILABLE = 503  # not 502 or 504: Cloudflare replaces those pages with its own
 DONE = ("cancelled", "removed", "deleted")  # what /requests can say was just done
 MANY_SEASONS = 5  # above this, choosing seasons is the main button instead of "all seasons"
@@ -187,7 +190,8 @@ def discover(
     if cookie is None:
         return RedirectResponse("/", status_code=303)
     try:
-        with ThreadPoolExecutor(4) as pool:
+        with ThreadPoolExecutor(5) as pool:
+            states = pool.submit(_or_empty, movie_states, seerr, cookie)
             newest = pool.submit(_newest, seerr, cookie)
             trending = pool.submit(seerr.discover, cookie, "trending")
             movies = pool.submit(seerr.discover, cookie, "movies", voteCountGte=500)
@@ -199,6 +203,7 @@ def discover(
 
         sections = [
             ("trending", row(trending.result())),
+            ("uitkijk", as_results(cinema_list.stored(db), states.result())[:SHELF]),
             ("new_in_jellyfin", newest.result()),
             ("popular_movies", row(movies.result())),
             ("popular_series", row(series.result())),
@@ -207,6 +212,7 @@ def discover(
         return signed_out(db, device)
     except SeerrError:
         return problem(request, device, UNAVAILABLE)
+    background.add_task(match_later, seerr, cookie)
     background.add_task(warm, seerr, cookie)  # the titles for the list under the search box
     return render(
         request,
@@ -423,6 +429,7 @@ def make_request(
     pick: str = Form(""),
     season: list[str] = Form([]),
     picture: str = Form(""),
+    come_back: str = Form(""),
     device: Device = Depends(require_device),
     db: Session = Depends(get_db),
     seerr: SeerrClient = Depends(get_seerr),
@@ -435,6 +442,8 @@ def make_request(
     if tmdb is None or kind is None:
         return problem(request, device, 400, "bad_request")
     target, back = "/requests?requested=1", f"/title/{kind}/{tmdb}"
+    if come_back == "uitkijk":
+        target, back = f"/uitkijk#film-{tmdb}", "/uitkijk"
     if kind == "tv" and filters.parse_flag(pick):
         # From the season page: never fall back to "all seasons" when nothing usable was ticked.
         chosen = seasons.parse_seasons(season)
