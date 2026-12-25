@@ -9,6 +9,7 @@ import secrets
 import threading
 import time
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 from app.config import Settings
 
@@ -33,6 +34,7 @@ class Conversation:
     titles: set[tuple[str, int]] = field(default_factory=set)  # what the service got from us
     copies: dict[str, tuple[str, int, float, str]] = field(default_factory=dict)
     answering: bool = False
+    stopped: bool = False  # the person pressed stop
     used_at: float = 0.0
 
 
@@ -58,7 +60,7 @@ class Conversations:
                 raise Busy
             self._asked[user_id] = [*asked, now]
             self._all[talk.id] = talk
-            talk.answering, talk.used_at = True, now
+            talk.answering, talk.stopped, talk.used_at = True, False, now
             talk.messages = [*talk.messages, {"role": "user", "text": text[:LENGTH]}][-REMEMBER:]
             return talk
 
@@ -69,6 +71,12 @@ class Conversations:
             else:
                 talk.messages.pop()  # no answer came: the question does not count
             talk.answering, talk.used_at = False, self._clock()
+
+    def stop(self, key: str, device_id: int) -> None:
+        """Ends the answer that is being written; web/routes/helper.py looks at this a few times a second."""
+        talk = self._all.get(key)
+        if talk and talk.device_id == device_id:
+            talk.stopped = True
 
     def answering(self, key: str) -> Conversation | None:
         """The conversation with this id, only while its question is being answered."""
@@ -142,6 +150,21 @@ def download_of(item: dict) -> dict:
         "seconds_left": _number(item.get("seconds_left")),
         "season": _number(item.get("season"), 1000),
     }
+
+
+def source_of(item: dict) -> dict | None:
+    """A page on the web that the answer names by its number. Only https, and shown with its real host."""
+    number, url, title = _number(item.get("n"), 99), item.get("url"), item.get("title")
+    if not number or not isinstance(url, str) or len(url) > 1000 or not isinstance(title, str):
+        return None
+    try:
+        parts = urlsplit(url)
+        host = parts.hostname or ""
+    except ValueError:
+        return None
+    if parts.scheme != "https" or "." not in host or parts.username is not None:
+        return None
+    return {"n": number, "url": url, "title": title[:160] or host, "host": host}
 
 
 def items_of(event: dict) -> list[dict]:

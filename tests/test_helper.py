@@ -1,6 +1,9 @@
 """The film helper: who may use it, what its service may look up, and what of its answers reaches the page."""
 
+import asyncio
 import json
+import threading
+import time
 from datetime import date
 
 import httpx
@@ -27,7 +30,7 @@ class Service:
     def __init__(self):
         self.asked, self.switched, self.lines, self.during = [], [], [{"type": "done"}], None
         self.switch = httpx.Response(200, json={"ok": True})
-        self.down = False
+        self.down, self.body = False, None
 
     def ask(self, request: httpx.Request) -> httpx.Response:
         if self.down:
@@ -36,6 +39,8 @@ class Service:
         self.asked.append(json.loads(request.content))
         if self.during:
             self.during(self.asked[-1]["conversation"])
+        if self.body:
+            return httpx.Response(200, content=self.body())
         body = "".join(json.dumps(x) + "\n" if isinstance(x, dict) else x for x in self.lines)
         return httpx.Response(200, content=body.encode())
 
@@ -115,18 +120,16 @@ def copies(*ids, **more):
 # --- who ---
 def test_without_all_settings_there_is_no_helper(world, monkeypatch):
     client, _, _ = world
-    assert "/helper" in client.get("/discover").text
+    assert "data-helper" in client.get("/discover").text
     monkeypatch.setattr(get_settings(), "helper_lookup_key", "short")
-    assert "/helper" not in client.get("/discover").text
-    assert client.get("/helper").status_code == 404
+    assert "helper" not in client.get("/discover").text
 
 
 def test_someone_who_is_no_administrator_never_gets_it(world, db):
     client, _, service = world
     db.query(User).update({"is_admin": False})
     db.commit()
-    assert "/helper" not in client.get("/discover").text
-    assert client.get("/helper").status_code == 404
+    assert "helper" not in client.get("/discover").text
     assert ask(client)[0]["type"] == "error" and not service.asked
 
 
@@ -139,10 +142,20 @@ def test_administrator_here_but_not_in_seerr_is_refused(world):
 # --- asking ---
 def test_the_page_knows_which_film_it_is_about(world):
     client, _, _ = world
-    assert 'href="/helper?about=movie-5"' in client.get("/title/movie/5").text
-    page = client.get("/helper?about=movie-5").text
-    assert "Atonement" in page and "Is there a better copy?" in page
-    assert "What shall we watch tonight?" in client.get("/helper").text
+    page = client.get("/title/movie/5").text
+    assert 'data-about="movie-5" data-name="Atonement" data-label="Ask about this"' in page
+    assert "Is there a better copy?" in page and "What shall we watch tonight?" not in page
+    page = client.get("/discover").text
+    assert 'data-about=""' in page and "What shall we watch tonight?" in page
+    # what changes with the page is inside <main>, the conversation is not
+    assert page.index("data-helper-page") < page.index("</main>") < page.index('class="talk"')
+
+
+def test_the_old_page_leads_to_the_title(world):
+    client, _, _ = world
+    for old, new in (("?about=movie-5", "/title/movie/5"), ("", "/"), ("?about=//evil.test", "/")):
+        r = client.get(f"/helper{old}", follow_redirects=False)
+        assert (r.status_code, r.headers["location"]) == (303, new)
 
 
 def test_a_question_goes_out_without_anything_about_the_person(world):
@@ -380,3 +393,60 @@ def test_looking_for_films(world, db):
     asked = [c[2] for c in state["calls"] if c[1].startswith("/api/v1/discover/")]
     assert any(p.get("genre") == "53" for p in asked)
     assert any(p.get("primaryReleaseDateLte") == date.today().isoformat() for p in asked)
+
+
+# --- the web, stop, and the steps ---
+def test_sources_are_https_pages_with_their_real_host(world):
+    client, _, service = world
+    good = {"n": 1, "title": "Prizes", "url": "https://example.org/a"}
+    bad = ["javascript:alert(1)", "http://example.org", "https://user@evil.test/", "https://", 5]
+    items = [good, *({"n": 2, "title": "x", "url": u} for u in bad), good | {"n": 0}]
+    service.lines = [{"type": "sources", "items": items}, {"type": "done"}]
+    assert ask(client)[1] == {"type": "sources", "items": [good | {"host": "example.org"}]}
+
+
+def test_the_page_can_tell_a_step_from_waiting(world):
+    client, _, service = world
+    codes = ("waiting", "find_films", "working")
+    service.lines = [{"type": "status", "code": c, "text": c} for c in codes] + [{"type": "done"}]
+    assert ask(client)[1:4] == [
+        {"type": "status", "text": "waiting", "step": False},
+        {"type": "status", "text": "find_films", "step": True},
+        {"type": "alive"},
+    ]
+
+
+def test_stop_ends_the_answer_and_the_next_question_works(world, monkeypatch):
+    client, _, service = world
+    closed = []
+
+    async def endless():
+        try:
+            yield b'{"type": "text", "delta": "Half"}\n'
+            await asyncio.sleep(30)
+        finally:
+            closed.append(True)
+
+    def during(key):
+        # another device cannot stop it; this one can
+        routes.conversations.stop(key, -1)
+        assert not routes.conversations.answering(key).stopped
+        threading.Timer(
+            0.4, client.post, ("/helper/stop",), {"data": {"conversation": key}}
+        ).start()
+
+    service.during, service.body = during, endless
+    began = time.monotonic()
+    events = ask(client)
+    assert [e["type"] for e in events] == ["conversation", "text", "stopped"]
+    assert closed and time.monotonic() - began < 5
+    service.during = service.body = None
+    ask(client, "En nu?", conversation=events[0]["id"])
+    assert [m["text"] for m in service.asked[1]["messages"]][1:] == ["Half", "En nu?"]
+
+
+def test_stop_needs_someone_who_is_signed_in(world):
+    client, _, _ = world
+    assert client.post("/helper/stop", data={"conversation": "x"}).status_code == 204
+    client.cookies.clear()
+    assert client.post("/helper/stop", data={"conversation": "x"}).status_code != 204

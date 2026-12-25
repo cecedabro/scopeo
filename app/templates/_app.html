@@ -18,6 +18,40 @@
   </div>
 </header>
 {% endblock %}
-{% block helper %}{% if has_helper and active != "helper" %}
-<a class="button primary helper-open" href="/helper{% if item %}?about={{ item.media_type }}-{{ item.tmdb_id }}{% endif %}">{{ t("helper_about") if item else t("helper_open") }}</a>
+{# What the film helper can be asked on this page. It is in <main>, so it changes with the page. #}
+{% block helper %}{% if has_helper %}
+{% macro chip(label, say, more=False) %}<button class="chip" type="button" data-say="{{ t(say) }}"{% if more %} data-more-words{% endif %}>{{ t(label) }}</button>{% endmacro %}
+<template data-helper-page data-about="{{ item.media_type ~ '-' ~ item.tmdb_id if item else '' }}" data-name="{{ item.title if item else '' }}" data-label="{{ t('helper_about') if item else t('helper_open') }}">
+  {% if item %}
+  {% if item.status in ("pending", "processing", "partial") %}{{ chip("say_slow", "say_slow") }}{{ chip("say_copy", "say_copy") }}{% endif %}
+  {{ chip("say_similar", "say_similar") }}
+  {% else %}
+  {{ chip("chip_tonight", "say_tonight") }}{{ chip("say_new", "say_new") }}{{ chip("say_requests", "say_requests") }}{{ chip("chip_forgot", "say_forgot", True) }}
+  {% endif %}
+</template>
+{% endif %}{% endblock %}
+{# The helper itself: outside <main>, so a conversation stays when the page changes. Hidden until helper.js runs. #}
+{% block footer %}{% if has_helper %}
+<aside class="helper" data-helper data-state="closed" hidden data-thinking="{{ t('helper_thinking') }}" data-lost="{{ t('helper_lost') }}" data-send="{{ t('helper_send') }}" data-stop="{{ t('helper_stop') }}" data-stopped="{{ t('helper_stopped') }}" data-looked="{{ t('helper_looked') }}" data-sources="{{ t('helper_sources') }}">
+  <button class="helper-open" type="button" aria-expanded="false" aria-controls="helper-panel"><span class="pulse"></span><span data-label>{{ t("helper_open") }}</span></button>
+  <section class="helper-panel" id="helper-panel" role="dialog" aria-label="{{ t('helper_title') }}" tabindex="-1" inert>
+    <header>
+      <h2>{{ t("helper_title") }}</h2>
+      <button class="button ghost" type="button" data-new>{{ t("helper_new") }}</button>
+      <button class="tool" type="button" data-close aria-label="{{ t('helper_close') }}" title="{{ t('helper_close') }}">×</button>
+    </header>
+    <div class="helper-scroll">
+      <p class="muted">{{ t("helper_intro") }} {{ t("helper_may_be_wrong") }}</p>
+      <div class="talk"></div>
+    </div>
+    <div class="chips"></div>
+    <p class="about-line muted" data-about-line hidden>{{ t("helper_about_title") }} <b></b></p>
+    <form class="helper-form">
+      <input type="text" name="text" maxlength="1500" autocomplete="off" enterkeyhint="send" placeholder="{{ t('helper_box') }}" aria-label="{{ t('helper_box') }}">
+      <button class="button primary" type="submit">{{ t("helper_send") }}</button>
+    </form>
+    <p class="unseen" role="status" data-said></p>
+  </section>
+</aside>
+<script type="module" src="{{ static('helper.js') }}"></script>
 {% endif %}{% endblock %}
