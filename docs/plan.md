@@ -206,7 +206,8 @@ If separate: the CI, Dockerfile and tests live in the new repo (copy Ruilingen's
 
 ## The film helper (built 2026-12-25, off until its settings are there)
 
-A page `/helper` where an administrator can ask about films, series and downloads. The answers come from a separate service with its own
+The **Ask** button at the bottom right grows into a panel (`static/helper.js`) where an administrator can ask about films, series and downloads.
+The panel is outside `<main>`, so the conversation stays while pages change. The answers come from a separate service with its own
 model (`assistant/scopeo` in `cecedabro/local-ai-agent`, whose README is the contract). Decided by the owner on 2026-12-25: administrators
 only, for every request including those of others; the others maybe later, with limits.
 
@@ -218,5 +219,10 @@ only, for every request including those of others; the others maybe later, with 
   Scopeo's own state; numbers come from the service's facts, not from the model.
 - Nothing changes without a tap. A request is the normal form, with that person's own Seerr rights. Another copy goes to the service's switch
   door, only for an administrator (here and in Seerr) and only a copy that was offered to that device in the last ten minutes.
+- The service can search the web. Scopeo only shows pages with an https address and names their real host; a link opens in a new tab.
+- **Stop** calls `/helper/stop`; leaving the site also ends the answer. The service then stops the model.
+- The smooth text, the following scroll and the step lines come from Dewdrop and the homelab assistant (`cecedabro/local-ai-agent`). They are
+  copies, because this is another repo: a fix there does not come here by itself.
+- After a form the page loads again; the conversation is kept in `sessionStorage` of that tab for an hour and removed when signed out.
 - Settings: `HELPER_ASK_URL`, `HELPER_ASK_KEY`, `HELPER_SWITCH_URL`, `HELPER_SWITCH_KEY`, `HELPER_LOOKUP_KEY` (keys of at least 32 characters).
-  Without all of them there is no button, no page and no second port.
+  Without all of them there is no button and no second port.

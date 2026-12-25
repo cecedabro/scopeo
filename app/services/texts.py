@@ -417,8 +417,8 @@ _UI.update(
         "helper_about": ("Ask about this", "Vraag hierover"),
         "helper_title": ("Film helper", "Filmhulp"),
         "helper_intro": (
-            "Ask about films, series and your downloads. An answer takes about 10 to 20 seconds.",
-            "Vraag iets over films, series en je downloads. Een antwoord duurt zo'n 10 tot 20 seconden.",
+            "Ask about films, series and your downloads. It can also look things up on the web.",
+            "Vraag iets over films, series en je downloads. Hij kan ook dingen opzoeken op internet.",
         ),
         "helper_may_be_wrong": (
             "It can be wrong. Nothing changes until you press a button.",
@@ -428,10 +428,11 @@ _UI.update(
         "helper_box": ("Your question", "Je vraag"),
         "helper_send": ("Ask", "Vraag"),
         "helper_new": ("New conversation", "Nieuw gesprek"),
-        "helper_script": (
-            "The film helper needs JavaScript.",
-            "De filmhulp heeft JavaScript nodig.",
-        ),
+        "helper_close": ("Close", "Sluiten"),
+        "helper_stop": ("Stop", "Stop"),
+        "helper_stopped": ("Stopped", "Gestopt"),
+        "helper_looked": ("What it looked at", "Waar hij naar keek"),
+        "helper_sources": ("Sources", "Bronnen"),
         "helper_thinking": ("Thinking", "Denkt na"),
         "say_slow": ("Why is it not here yet?", "Waarom is hij er nog niet?"),
         "say_copy": ("Is there a better copy?", "Is er een betere versie?"),

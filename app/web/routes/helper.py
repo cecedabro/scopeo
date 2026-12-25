@@ -1,16 +1,18 @@
-"""The film helper's page. The browser only ever talks to Scopeo: this passes the question on to the helper's
+"""The film helper: the panel that grows out of the button on every page (static/helper.js). The browser only ever talks to Scopeo: this passes the question on to the helper's
 service and turns what comes back into our own HTML. The service proposes, a tap of the person decides."""
 
+import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
+from contextlib import aclosing, suppress
 from datetime import date
 from functools import partial
 
 import httpx
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import RedirectResponse, StreamingResponse
+from fastapi.responses import RedirectResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.clients.seerr import SeerrClient, SeerrError, SeerrSessionExpired
@@ -22,13 +24,15 @@ from app.services import audit, devices, downloads, helper, helper_films, inputs
 from app.services.helper import Conversation, conversations
 from app.services.progress import eta_text, human_size
 from app.web.deps import get_seerr, get_watcher, is_admin, require_device
-from app.web.page import has_helper, language, render, templates
+from app.web.page import has_helper, language, templates
 from app.web.routes.media import UNAVAILABLE, known_card, problem, signed_out
 
 router = APIRouter()
 log = logging.getLogger("scopeo.helper")
 SILENCE = 30.0  # seconds; the service says something at least every 10
 LONGEST_LINE = 100_000
+STOP_LOOK = 0.25  # seconds between two looks if the person pressed stop
+NO_STEP = ("working", "waiting")  # a status that is not something the service is doing
 # What the service can answer to a switch; anything else is "switch_failed".
 SWITCH_ERRORS = (
     "copy_unknown",
@@ -64,26 +68,10 @@ def _row(seerr, cookie: str, about: tuple[str, int], watcher) -> dict | None:
 
 
 @router.get("/helper")
-def helper_page(
-    request: Request,
-    about: str = "",
-    device: Device = Depends(require_device),
-    seerr: SeerrClient = Depends(get_seerr),
-    watcher: downloads.Watcher | None = Depends(get_watcher),
-):
-    cookie = devices.seerr_cookie(device)
-    if cookie is None:
-        return RedirectResponse("/", status_code=303)
-    if not has_helper(request):
-        return problem(request, device, 404, "bad_request")
+def old_page(about: str = "", _device: Device = Depends(require_device)):
+    """The helper was a page of its own until 2026-12-26. Someone may have kept the address."""
     title = _about(about)
-    return render(
-        request,
-        "helper.html",
-        username=device.user.username,
-        active="helper",
-        about=_row(seerr, cookie, title, watcher) if title else None,
-    )
+    return RedirectResponse(f"/title/{title[0]}/{title[1]}" if title else "/", status_code=303)
 
 
 @router.post("/helper/ask")
@@ -98,7 +86,8 @@ def ask(
     watcher: downloads.Watcher | None = Depends(get_watcher),
     service: httpx.AsyncClient = Depends(get_service),
 ):
-    """Answers with events: conversation, status, text, part (a piece of HTML), error and done."""
+    """Answers with events: conversation, status, alive, text, part (a piece of HTML), sources, and at the end
+    done, stopped or error."""
     lang, text = language(request), text.strip()
     cookie = devices.seerr_cookie(device)
     device_id, user_id = device.id, device.user_id
@@ -142,6 +131,25 @@ async def _only_error(key: str, lang: str) -> AsyncIterator[dict]:
     yield {"type": "error", "text": texts.ui_text(key, lang)}
 
 
+async def _lines(answer: httpx.Response, talk: Conversation) -> AsyncIterator[str]:
+    """The lines of the service, until there are no more or the person pressed stop."""
+    lines, waiting = answer.aiter_lines(), None
+    try:
+        while not talk.stopped:
+            waiting = waiting or asyncio.ensure_future(anext(lines, None))
+            if not (await asyncio.wait({waiting}, timeout=STOP_LOOK))[0]:
+                continue
+            line, waiting = waiting.result(), None
+            if line is None:
+                return
+            yield line
+    finally:
+        if waiting:
+            waiting.cancel()
+            with suppress(asyncio.CancelledError, httpx.HTTPError):
+                await waiting
+
+
 async def _answer(service, question: dict, talk: Conversation, draw, lang) -> AsyncIterator[dict]:
     settings, said, ended = get_settings(), "", False
     yield {"type": "conversation", "id": talk.id}
@@ -154,9 +162,10 @@ async def _answer(service, question: dict, talk: Conversation, draw, lang) -> As
                 json=question,
                 headers={"Authorization": f"Bearer {settings.helper_ask_key}"},
             ) as answer,
+            aclosing(_lines(answer, talk)) as lines,
         ):
             answer.raise_for_status()
-            async for line in answer.aiter_lines():
+            async for line in lines:
                 event = _parse(line)
                 kind = event.get("type")
                 if kind in ("status", "text", "error"):
@@ -166,22 +175,38 @@ async def _answer(service, question: dict, talk: Conversation, draw, lang) -> As
                         continue
                     if kind == "text":
                         said += words
-                    yield {"type": kind, "text": words[:4000]}
+                    if kind == "status" and event.get("code") == "working":
+                        yield {"type": "alive"}  # only keeps the connection open
+                        continue
+                    more = {"step": event.get("code") not in NO_STEP} if kind == "status" else {}
+                    yield {"type": kind, "text": words[:4000]} | more
                     ended = kind == "error"
                 elif kind == "done":
                     yield {"type": "done"}
                     ended = True
+                elif kind == "sources":
+                    items = [s for i in helper.items_of(event) if (s := helper.source_of(i))]
+                    yield {"type": "sources", "items": items}
                 elif html := await run_in_threadpool(draw.part, event):
                     yield {"type": "part", "html": html}
                 if ended:
                     break
-        if not ended:
+        if talk.stopped and not ended:
+            yield {"type": "stopped"}
+        elif not ended:
             yield {"type": "error", "text": texts.ui_text("helper_off", lang)}
     except (httpx.HTTPError, httpx.InvalidURL) as exc:
         log.warning("no answer from the helper: %s", type(exc).__name__)
         yield {"type": "error", "text": texts.ui_text("helper_off", lang)}
     finally:
         conversations.end(talk, said)
+
+
+@router.post("/helper/stop")
+def stop(conversation: str = Form(""), device: Device = Depends(require_device)):
+    """The stop button. Leaving the site ends the answer as well, but this does not depend on what is in between."""
+    conversations.stop(conversation, device.id)
+    return Response(status_code=204)
 
 
 def _parse(line: str) -> dict:

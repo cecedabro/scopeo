@@ -56,6 +56,9 @@
   --glow-good: rgb(47 191 133 / 0.5);
   --icon: 1rem;
   --shift: 0.75rem;
+  --helper-width: 26rem;
+  --helper-height: 42rem;
+  --grow: 0.38s;
 }
 
 /* Pages fade into each other where the browser can; nothing happens where it cannot. */
@@ -305,17 +308,46 @@ progress::-moz-progress-bar { background: var(--accent); }
 .steps ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
 .steps li { overflow-wrap: anywhere; }
 
-/* The film helper: a button on every page, and its own page with the conversation. */
-.helper-open { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 1; box-shadow: 0 var(--space-1) var(--space-4) var(--bg); }
-.page:has(> .helper-open) { padding-bottom: calc(var(--space-6) + var(--tap)); }
-.helper { max-width: 48rem; margin: 0 auto; display: grid; gap: var(--space-2); }
-.helper > * { min-width: 0; margin-block: 0; }
-.helper .shelf-head h1 { flex: 1; margin: 0; }
-.helper .chips { margin: var(--space-2) 0; }
+/* The film helper: a button on every page that grows into a panel. The panel always has its full size; closed, all of
+   it except the button is cut away (clip-path), so opening it moves nothing on the page. helper.js sets --from (the width
+   of the button), --keys (the height of a phone's keyboard) and --seen (what is visible above it). */
+.page:has(> [data-helper-page]) { padding-bottom: calc(var(--space-6) + var(--tap)); }
+.helper {
+  --edge: var(--space-4);
+  position: fixed; z-index: 3; right: var(--edge); bottom: calc(var(--edge) + env(safe-area-inset-bottom));
+  width: min(var(--helper-width), 100vw - 2 * var(--edge)); height: min(var(--helper-height), 100dvh - 2 * var(--edge) - env(safe-area-inset-bottom));
+  color: var(--on-accent); background: var(--accent-strong); border-radius: var(--radius);
+  clip-path: inset(calc(100% - var(--tap)) 0 0 calc(100% - var(--from, 6rem)) round var(--tap));
+  transition: clip-path var(--grow) var(--glide), background-color var(--grow) ease-out, color var(--grow);
+}
+.helper[hidden] { display: none; }
+.helper[data-state="open"] { color: var(--text); background: var(--surface); clip-path: inset(0 round var(--radius)); }
+.helper-open { position: absolute; right: 0; bottom: 0; display: inline-flex; align-items: center; gap: var(--space-2); height: var(--tap); padding: 0 var(--space-5); font: inherit; font-weight: 600; white-space: nowrap; color: inherit; background: transparent; border: 0; border-radius: var(--radius-pill); cursor: pointer; transition: opacity var(--speed); }
+.helper-open:focus-visible { outline-color: var(--on-accent); outline-offset: -4px; }
+.helper[data-state="open"] .helper-open { opacity: 0; pointer-events: none; }
+.helper-open .pulse { display: none; }
+.helper[data-busy] .helper-open .pulse, .helper[data-news] .helper-open .pulse { display: block; background: currentColor; }
+.helper-panel { display: flex; flex-direction: column; height: 100%; outline: none; opacity: 0; visibility: hidden; border: var(--line) solid var(--border); border-radius: var(--radius); transition: opacity var(--speed), visibility var(--speed); }
+.helper[data-state="open"] .helper-panel { opacity: 1; visibility: visible; transition-delay: 0.08s; }
+.helper-panel > * { flex: none; margin: 0; padding-inline: var(--space-4); }
+.helper-panel > header { display: flex; align-items: center; gap: var(--space-1); padding-block: var(--space-2); padding-right: var(--space-2); border-bottom: var(--line) solid var(--border); }
+.helper-panel h2 { flex: 1; margin: 0; }
+.helper-panel > header .button { padding-inline: var(--space-3); font-size: var(--text-sm); }
+.helper-panel > header .tool { font-size: var(--text-xl); line-height: 1; color: var(--text-muted); }
+.helper-panel > .helper-scroll { flex: 1; min-height: 0; padding-block: var(--space-3); overflow-y: auto; overscroll-behavior: contain; }
+.helper-scroll > .muted { margin: 0 0 var(--space-3); font-size: var(--text-sm); }
+.helper-panel > .chips { flex-wrap: nowrap; margin: 0; padding-block: var(--space-2); }
+.helper-panel .chip { font-size: var(--text-sm); }
+.helper[data-busy] .chips, .helper[data-keys] .chips { display: none; }
+.about-line { font-size: var(--text-sm); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.helper-form { display: flex; gap: var(--space-2); padding-block: var(--space-2) var(--space-3); }
+.helper-form input { flex: 1; min-width: 0; min-height: var(--tap); padding: var(--space-2) var(--space-4); font: inherit; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); }
+.helper[data-busy] .helper-form .button { color: var(--text); background: var(--surface-2); border-color: var(--border); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
 .talk { display: grid; gap: var(--space-3); }
 .talk > * { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .talk .mine { justify-self: end; max-width: 85%; padding: var(--space-2) var(--space-4); background: var(--surface-2); border-radius: var(--radius); }
-.talk .mine, .talk .status { scroll-margin-block: calc(var(--space-6) * 2.5); }
 .talk .answer { white-space: pre-line; }
 .talk .strip { padding: 0; }
 .talk .panel { max-width: none; padding: var(--space-4); }
@@ -327,6 +359,33 @@ progress::-moz-progress-bar { background: var(--accent); }
 .offer { display: flex; align-items: center; gap: var(--space-4); }
 .offer-poster { flex: 0 0 var(--detail-poster-small); }
 .offer .button { margin-top: var(--space-3); }
-.helper-form { position: sticky; bottom: 0; z-index: 1; display: flex; gap: var(--space-2); padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--bg); }
-.helper-form input { flex: 1; min-width: 0; min-height: var(--tap); padding: var(--space-2) var(--space-4); font: inherit; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); }
-@media (prefers-reduced-motion: no-preference) { .talk .status { animation: breathe 1.6s ease-in-out infinite; } }
+.turn { display: grid; gap: var(--space-3); }
+.turn > * { min-width: 0; margin: 0; }
+.turn > .looked:empty { display: none; }
+.looked { margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--text-muted); }
+.looked li::before { content: "✓ "; color: var(--good); }
+.looked-at { font-size: var(--text-sm); color: var(--text-muted); }
+.looked-at summary { cursor: pointer; }
+.status { display: flex; align-items: center; gap: var(--space-3); }
+.pulse { flex: none; width: 0.6rem; height: 0.6rem; border-radius: var(--radius-pill); background: var(--accent); }
+.shimmer { color: var(--text-muted); }
+.cite { display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 var(--space-1); font-size: var(--text-xs); font-weight: 700; line-height: 1; text-decoration: none; vertical-align: 1px; color: var(--on-accent); background: var(--accent-strong); border-radius: var(--radius-pill); }
+.sources { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.sources a { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--tap); padding: var(--space-1) var(--space-3); text-decoration: none; background: var(--surface-2); border-radius: var(--space-2); }
+
+@media (max-width: 40rem) {
+  .helper { --edge: var(--space-3); height: min(var(--helper-height), var(--seen, 100dvh) - 2 * var(--edge) - var(--space-6)); }
+  .helper[data-keys] { bottom: calc(var(--keys) + var(--space-2)); height: calc(var(--seen) - 2 * var(--space-2)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pulse { animation: breathe 1.2s ease-in-out infinite; }
+  .helper[data-news] .pulse { animation: none; }
+  .shimmer { color: transparent; background: linear-gradient(90deg, var(--text-muted) 30%, var(--text) 50%, var(--text-muted) 70%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; animation: sweep 2s linear infinite; }
+  .fresh { animation: appear 0.22s linear both; }
+  .mine, .turn > .panel, .turn > .strip, .turn > .sources { animation: rise 0.3s var(--glide) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .helper, .helper * { transition: none; } }
+.helper.still, .helper.still * { transition: none; }
+@keyframes sweep { from { background-position: 120% 0; } to { background-position: -130% 0; } }
+@keyframes appear { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(var(--space-2)); } }
