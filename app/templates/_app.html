@@ -18,3 +18,6 @@
   </div>
 </header>
 {% endblock %}
+{% block helper %}{% if has_helper and active != "helper" %}
+<a class="button primary helper-open" href="/helper{% if item %}?about={{ item.media_type }}-{{ item.tmdb_id }}{% endif %}">{{ t("helper_about") if item else t("helper_open") }}</a>
+{% endif %}{% endblock %}

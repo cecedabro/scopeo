@@ -1,0 +1,48 @@
+{% from "_cards.html" import card as poster_card with context %}
+{% macro take(copy) %}
+<form method="post" action="/helper/switch">
+  <input type="hidden" name="copy_id" value="{{ copy.copy_id }}">
+  <input type="hidden" name="media_type" value="{{ title[0] }}">
+  <input type="hidden" name="tmdb_id" value="{{ title[1] }}">
+  <button class="button{% if part == 'switch' %} primary{% endif %}" type="submit" data-busy="{{ t('one_moment') }}">{{ t("helper_switch") }}</button>
+</form>
+{% endmacro %}
+{% macro about(copy) %}<span>{% if copy.quality %}{{ copy.quality }}, {% endif %}{{ copy.size }}<br><span class="muted">{{ t("helper_sharing_one") if copy.sharers == 1 else t("helper_sharing").replace("#", copy.sharers|string) }}{% if copy.languages %} · {{ copy.languages|join(", ") }}{% endif %}</span></span>{% endmacro %}
+{% if part == "titles" %}
+<ul class="strip">{% for r in cards %}<li>{{ poster_card(r) }}</li>{% endfor %}</ul>
+{% elif part == "downloads" %}
+<div class="panel">
+  <h2>{{ t("helper_download") }}</h2>
+  {% for d in loads %}
+  <p>{% if d.season %}{{ t("season") }} {{ d.season }}: {% endif %}{{ d.text }}{% if d.sharers is not none and d.listed %}<br><span class="muted">{{ t("helper_connected").replace("#", d.sharers|string).replace("@", d.listed|string) }}</span>{% endif %}</p>
+  {% endfor %}
+</div>
+{% elif part == "copies" %}
+<div class="panel">
+  <h2>{{ t("helper_copies") }}</h2>
+  <ul class="copies">{% for copy in copies %}<li>{{ about(copy) }}{{ take(copy) }}</li>{% endfor %}</ul>
+  <p class="muted">{{ t("helper_switch_hint") }}</p>
+</div>
+{% elif part == "request" %}
+<div class="panel offer">
+  <div class="offer-poster">{{ poster_card(card) }}</div>
+  <div>
+  {% if card.media_type == "tv" and not seasons %}
+    <a class="button primary" href="/title/tv/{{ card.tmdb_id }}">{{ t("choose_seasons") }}</a>
+  {% else %}
+    <form method="post" action="/request">
+      <input type="hidden" name="tmdb_id" value="{{ card.tmdb_id }}">
+      <input type="hidden" name="media_type" value="{{ card.media_type }}">
+      {% if seasons %}<input type="hidden" name="pick" value="1">
+      <p>{% for n in seasons %}<input type="hidden" name="season" value="{{ n }}">{{ t("season") }} {{ n }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+      <button class="button primary" type="submit" data-busy="{{ t('one_moment') }}">{{ t("request") }}</button>
+    </form>
+  {% endif %}
+  </div>
+</div>
+{% elif part == "switch" %}
+<div class="panel offer">
+  <div class="offer-poster">{{ poster_card(card) }}</div>
+  <div>{{ about(copy) }}{{ take(copy) }}<p class="muted">{{ t("helper_switch_hint") }}</p></div>
+</div>
+{% endif %}

@@ -7,15 +7,17 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app import internal
 from app.config import get_settings
 from app.db import SessionLocal
-from app.services import devices
+from app.services import devices, helper
 from app.services.downloads import Watcher
 from app.web import gate
 from app.web.deps import NoDevice, get_keys
 from app.web.responses import APP_DIR, STATIC_VERSION
 from app.web.routes import cinema, manage, media, pages, suggest
 from app.web.routes import gate as gate_routes
+from app.web.routes import helper as helper_routes
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s %(message)s")
 settings = get_settings()
@@ -27,7 +29,13 @@ async def lifespan(app: FastAPI):
     if keys:
         app.state.watcher = Watcher({"movie": keys.radarr, "tv": keys.sonarr}, SessionLocal)
         app.state.watcher.start()
+    door = internal.Door(settings.helper_port) if helper.ready(settings) else None
+    if door:
+        internal.app.state.watcher = getattr(app.state, "watcher", None)
+        door.open()
     yield
+    if door:
+        door.close()
     if keys:
         app.state.watcher.stop()
 
@@ -40,6 +48,7 @@ app.include_router(media.router)
 app.include_router(suggest.router)
 app.include_router(cinema.router)
 app.include_router(manage.router)
+app.include_router(helper_routes.router)
 
 # The icon is open because a phone may fetch it without the cookie when making a home screen icon.
 # iPhones also look for it under two fixed names, and draw a letter themselves when it is not there.
@@ -65,6 +74,7 @@ async def guard(request: Request, call_next):
             device = devices.find(db, request.cookies.get(gate.COOKIE, ""), settings)
         if device is None:
             return gate.blank()
+        request.state.admin = device.user.is_admin
     response = await call_next(request)
     ours = request.query_params.get("v") == STATIC_VERSION
     if ours and request.url.path.startswith("/static/") and response.status_code == 200:

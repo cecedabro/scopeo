@@ -1,0 +1,27 @@
+{% extends "_app.html" %}
+{% macro chip(label, say, more=False) %}<button class="chip" type="button" data-say="{{ t(say) }}"{% if more %} data-more-words{% endif %}>{{ t(label) }}</button>{% endmacro %}
+{% block body %}
+<section class="helper" data-helper data-about="{{ about.media_type ~ '-' ~ about.tmdb_id if about else '' }}" data-thinking="{{ t('helper_thinking') }}" data-lost="{{ t('helper_lost') }}">
+  <div class="shelf-head">
+    <h1>{{ t("helper_title") }}</h1>
+    <a class="button ghost" href="/helper" data-fresh>{{ t("helper_new") }}</a>
+  </div>
+  <p class="lead">{{ t("helper_intro") }}</p>
+  {% if about %}<p class="lead">{{ t("helper_about_title") }} <a href="/title/{{ about.media_type }}/{{ about.tmdb_id }}">{{ about.title }}</a>.</p>{% endif %}
+  <div class="chips wrap">
+    {% if about %}
+    {% if about.state in ("requested", "downloading") %}{{ chip("say_slow", "say_slow") }}{{ chip("say_copy", "say_copy") }}{% endif %}
+    {{ chip("say_similar", "say_similar") }}
+    {% else %}
+    {{ chip("chip_tonight", "say_tonight") }}{{ chip("say_new", "say_new") }}{{ chip("say_requests", "say_requests") }}{{ chip("chip_forgot", "say_forgot", True) }}
+    {% endif %}
+  </div>
+  <div class="talk" role="log" aria-live="polite"></div>
+  <noscript><p class="error">{{ t("helper_script") }}</p></noscript>
+  <form class="helper-form" method="post" action="/helper/ask">
+    <input type="text" name="text" maxlength="1500" autocomplete="off" enterkeyhint="send" placeholder="{{ t('helper_box') }}" aria-label="{{ t('helper_box') }}" required>
+    <button class="button primary" type="submit">{{ t("helper_send") }}</button>
+  </form>
+  <p class="muted">{{ t("helper_may_be_wrong") }}</p>
+</section>
+{% endblock %}

@@ -23,6 +23,14 @@ class Settings(BaseSettings):
     radarr_api_key: str = ""
     sonarr_api_key: str = ""
     seerr_api_key: str = ""
+    # The film helper (services/helper.py). It is only there with both addresses and all three keys, each of
+    # at least 32 characters. The service calls back on helper_port with helper_lookup_key.
+    helper_ask_url: str = ""
+    helper_ask_key: str = ""
+    helper_switch_url: str = ""
+    helper_switch_key: str = ""
+    helper_lookup_key: str = ""
+    helper_port: int = 8001
     # Encrypts the stored Seerr sessions. Changing it logs everyone out of Seerr (not out of Scopeo).
     secret_key: str = "dev-only-change-me"
 

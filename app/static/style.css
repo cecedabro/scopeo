@@ -114,7 +114,7 @@ input[type="checkbox"] { width: var(--space-4); height: var(--space-4); margin: 
 .field { display: grid; gap: var(--space-2); margin: var(--space-5) 0 var(--space-4); }
 .results-title { font-size: var(--text-md); font-weight: 400; color: var(--text-muted); margin-bottom: var(--space-2); }
 .chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-3) 0 var(--space-4); overflow-x: auto; scrollbar-width: none; }
-.chip { flex: none; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-4); text-decoration: none; background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); }
+.chip { flex: none; display: inline-flex; align-items: center; font: inherit; color: inherit; cursor: pointer; min-height: var(--tap); padding: 0 var(--space-4); text-decoration: none; background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); }
 .chip:hover { border-color: var(--accent); }
 .chip[aria-current] { background: var(--text); color: var(--bg); }
 
@@ -304,3 +304,29 @@ progress::-moz-progress-bar { background: var(--accent); }
 .steps summary { cursor: pointer; padding-block: var(--space-3); }
 .steps ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); font-size: var(--text-sm); }
 .steps li { overflow-wrap: anywhere; }
+
+/* The film helper: a button on every page, and its own page with the conversation. */
+.helper-open { position: fixed; right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); z-index: 1; box-shadow: 0 var(--space-1) var(--space-4) var(--bg); }
+.page:has(> .helper-open) { padding-bottom: calc(var(--space-6) + var(--tap)); }
+.helper { max-width: 48rem; margin: 0 auto; display: grid; gap: var(--space-2); }
+.helper > * { min-width: 0; margin-block: 0; }
+.helper .shelf-head h1 { flex: 1; margin: 0; }
+.helper .chips { margin: var(--space-2) 0; }
+.talk { display: grid; gap: var(--space-3); }
+.talk > * { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.talk .mine { justify-self: end; max-width: 85%; padding: var(--space-2) var(--space-4); background: var(--surface-2); border-radius: var(--radius); }
+.talk .mine, .talk .status { scroll-margin-block: calc(var(--space-6) * 2.5); }
+.talk .answer { white-space: pre-line; }
+.talk .strip { padding: 0; }
+.talk .panel { max-width: none; padding: var(--space-4); }
+.talk .panel h2 { margin-top: 0; font-size: var(--text-md); }
+.talk .panel p:last-child { margin-bottom: 0; }
+.copies { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.copies li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.copies .button { white-space: nowrap; }
+.offer { display: flex; align-items: center; gap: var(--space-4); }
+.offer-poster { flex: 0 0 var(--detail-poster-small); }
+.offer .button { margin-top: var(--space-3); }
+.helper-form { position: sticky; bottom: 0; z-index: 1; display: flex; gap: var(--space-2); padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--bg); }
+.helper-form input { flex: 1; min-width: 0; min-height: var(--tap); padding: var(--space-2) var(--space-4); font: inherit; color: var(--text); background: var(--surface-2); border: var(--line) solid var(--border); border-radius: var(--radius-pill); }
+@media (prefers-reduced-motion: no-preference) { .talk .status { animation: breathe 1.6s ease-in-out infinite; } }

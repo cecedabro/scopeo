@@ -261,6 +261,7 @@ _UI.update(
         "step_requested": ("Requested", "Aangevraagd"),
         "step_cancelled": ("Cancelled", "Geannuleerd"),
         "step_deleted": ("Deleted", "Verwijderd"),
+        "step_switched": ("Another copy chosen", "Andere versie gekozen"),
         "step_found": ("Found", "Gevonden"),
         "step_waiting": ("Waiting to start", "Wacht om te beginnen"),
         "step_connecting": ("Connecting", "Verbinding maken"),
@@ -405,6 +406,103 @@ _UI.update(
         "delete_unknown": (
             "This title was added in another way, so it cannot be deleted from here.",
             "Deze titel is op een andere manier toegevoegd en kan hier niet verwijderd worden.",
+        ),
+    }
+)
+
+# The film helper (web/routes/helper.py).
+_UI.update(
+    {
+        "helper_open": ("Ask", "Vraag"),
+        "helper_about": ("Ask about this", "Vraag hierover"),
+        "helper_title": ("Film helper", "Filmhulp"),
+        "helper_intro": (
+            "Ask about films, series and your downloads. An answer takes about 10 to 20 seconds.",
+            "Vraag iets over films, series en je downloads. Een antwoord duurt zo'n 10 tot 20 seconden.",
+        ),
+        "helper_may_be_wrong": (
+            "It can be wrong. Nothing changes until you press a button.",
+            "Het kan fouten maken. Er verandert niets tot jij op een knop drukt.",
+        ),
+        "helper_about_title": ("You are asking about", "Je vraagt over"),
+        "helper_box": ("Your question", "Je vraag"),
+        "helper_send": ("Ask", "Vraag"),
+        "helper_new": ("New conversation", "Nieuw gesprek"),
+        "helper_script": (
+            "The film helper needs JavaScript.",
+            "De filmhulp heeft JavaScript nodig.",
+        ),
+        "helper_thinking": ("Thinking", "Denkt na"),
+        "say_slow": ("Why is it not here yet?", "Waarom is hij er nog niet?"),
+        "say_copy": ("Is there a better copy?", "Is er een betere versie?"),
+        "say_similar": ("More like this", "Meer zoals dit"),
+        "say_tonight": (
+            "What shall we watch tonight? Look in the library, at what is already here.",
+            "Wat zullen we vanavond kijken? Zoek in de bibliotheek, dus wat er al is.",
+        ),
+        "say_new": ("What is new and good?", "Wat is er nieuw en goed?"),
+        "say_requests": ("How are my requests going?", "Hoe staat het met mijn aanvragen?"),
+        "say_forgot": ("What is that film about", "Welke film gaat ook alweer over"),
+        "chip_tonight": ("What shall we watch tonight?", "Wat zullen we vanavond kijken?"),
+        "chip_forgot": ("I forgot a title", "Ik weet de titel niet meer"),
+        "helper_download": ("The download", "De download"),
+        "helper_copies": ("Other copies", "Andere versies"),
+        "helper_sharing": ("# people share it", "# mensen delen hem"),
+        "helper_sharing_one": ("1 person shares it", "1 persoon deelt hem"),
+        "helper_connected": ("connected to # of @ sharers", "verbonden met # van de @ delers"),
+        "helper_switch": ("Take this copy", "Neem deze versie"),
+        "helper_switch_hint": (
+            "The new copy starts first, then the old download is removed. It starts again at 0%.",
+            "Eerst begint de nieuwe versie, dan gaat de oude download weg. Hij begint weer bij 0%.",
+        ),
+        "helper_refused": (
+            "Sign in again to use the film helper.",
+            "Log opnieuw in om de filmhulp te gebruiken.",
+        ),
+        "helper_empty": ("Type a question first.", "Typ eerst een vraag."),
+        "helper_busy": (
+            "Still busy with your last question, or you asked a lot this hour. Try again later.",
+            "Nog bezig met je vorige vraag, of je vroeg veel dit uur. Probeer het later opnieuw.",
+        ),
+        "helper_off": (
+            "The film helper cannot be reached now. The rest of Scopeo works as usual.",
+            "De filmhulp is nu niet bereikbaar. De rest van Scopeo werkt gewoon.",
+        ),
+        "helper_lost": (
+            "The connection was lost. Ask again.",
+            "De verbinding viel weg. Vraag het opnieuw.",
+        ),
+        "switch_copy_unknown": (
+            "This copy is no longer on offer. Ask the film helper again.",
+            "Deze versie is niet meer te kiezen. Vraag het de filmhulp opnieuw.",
+        ),
+        "switch_too_often": (
+            "Another copy was tried twice today already. Nothing has changed.",
+            "Er is vandaag al twee keer een andere versie geprobeerd. Er is niets veranderd.",
+        ),
+        "switch_changed_meanwhile": (
+            "The download changed in the meantime. Nothing was switched, ask again.",
+            "De download is intussen veranderd. Er is niets gewisseld, vraag het opnieuw.",
+        ),
+        "switch_already_here": (
+            "The download is already finished. Nothing has changed.",
+            "De download is al klaar. Er is niets veranderd.",
+        ),
+        "switch_same_copy": (
+            "This is the same copy as the one that is downloading. Nothing has changed.",
+            "Dit is dezelfde versie als die nu downloadt. Er is niets veranderd.",
+        ),
+        "switch_refused": (
+            "This copy was not accepted. Nothing has changed.",
+            "Deze versie werd niet aangenomen. Er is niets veranderd.",
+        ),
+        "switch_no_answer": (
+            "No answer came, so it may or may not have worked. Look at the download before trying again.",
+            "Er kwam geen antwoord, dus misschien is het wel gelukt. Kijk eerst bij de download.",
+        ),
+        "switch_failed": (
+            "Switching did not work. Look at the download before trying again.",
+            "Wisselen is niet gelukt. Kijk eerst bij de download voor je het opnieuw probeert.",
         ),
     }
 )

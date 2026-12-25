@@ -15,13 +15,12 @@ from app.clients.seerr import SeerrClient, SeerrError, SeerrMissing, SeerrSessio
 from app.db import get_db
 from app.models import Device
 from app.services import audit, devices, downloads, inputs, removal
-from app.web.deps import Keys, get_keys, get_seerr, require_device
+from app.web.deps import Keys, get_keys, get_seerr, is_admin, require_device
 from app.web.page import render
 from app.web.routes.media import UNAVAILABLE, known_card, problem, signed_out
 
 router = APIRouter()
 log = logging.getLogger("scopeo.manage")
-ADMIN = 2  # Seerr's permission bit
 RECHECK = (90, 120)  # seconds
 
 
@@ -43,13 +42,6 @@ def _own_request(seerr: SeerrClient, cookie: str, device: Device, request_id: in
     if owner is None or owner != device.user.seerr_user_id:
         raise Refused
     return raw
-
-
-def _is_admin(seerr: SeerrClient, cookie: str, device: Device) -> bool:
-    if not device.user.is_admin:
-        return False
-    me = seerr.get("/api/v1/auth/me", cookie)
-    return me.get("id") == device.user.seerr_user_id and bool((me.get("permissions") or 0) & ADMIN)
 
 
 def _title(seerr: SeerrClient, cookie: str, tmdb: int, kind: str) -> tuple[str, dict]:
@@ -153,7 +145,7 @@ def delete_title(
         return problem(request, device, 404, "bad_request")
     back = f"/title/{kind}/{tmdb}"
     try:
-        if not _is_admin(seerr, cookie, device):
+        if not is_admin(seerr, cookie, device):
             raise Refused
         name, raw = _title(seerr, cookie, tmdb, kind)
         if request.method == "GET":

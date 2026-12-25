@@ -12,6 +12,8 @@ from app.services import devices
 from app.services.downloads import Watcher
 from app.web.gate import COOKIE
 
+ADMIN = 2  # Seerr's permission bit
+
 
 class NoDevice(Exception):
     """Raised when a request has no valid device cookie (the gate normally stops these first)."""
@@ -43,6 +45,14 @@ def get_keys() -> Keys | None:
 def get_watcher(request: Request) -> Watcher | None:
     """What is being downloaded, or None without the keys of Radarr and Sonarr."""
     return getattr(request.app.state, "watcher", None)
+
+
+def is_admin(seerr: SeerrClient, cookie: str, device: Device) -> bool:
+    """An administrator here and, right now, in Seerr too."""
+    if not device.user.is_admin:
+        return False
+    me = seerr.get("/api/v1/auth/me", cookie)
+    return me.get("id") == device.user.seerr_user_id and bool((me.get("permissions") or 0) & ADMIN)
 
 
 def require_device(request: Request, db: Session = Depends(get_db)) -> Device:

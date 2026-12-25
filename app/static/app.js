@@ -64,7 +64,7 @@
   }
 
   // --- instant pages ---
-  var PAGES = /^\/(discover|requests|account|search|genre|title|uitkijk)(\/|$)/;
+  var PAGES = /^\/(discover|requests|account|search|genre|title|uitkijk|helper)(\/|$)/;
   var pages = new Map(); // address -> {at, html (a promise)}: fetched ahead
   var left = new Map(); // address -> the parts of a page we left, for going back
   var turn = 0;
@@ -484,6 +484,94 @@
         item.classList.remove("sending"); // no connection: let them try again
         button.disabled = false;
       });
+  });
+
+  // --- the film helper ---
+  // Text goes in as plain text; a "part" is HTML that Scopeo itself made.
+  function askHelper(helper, text) {
+    var talk = helper.querySelector(".talk");
+    var button = helper.querySelector(".helper-form button");
+    if (!text.trim() || button.disabled) return;
+    var form = new URLSearchParams({
+      text: text,
+      about: helper.dataset.about,
+      conversation: helper.dataset.conversation || "",
+    });
+    function add(kind, words) {
+      var p = document.createElement("p");
+      p.className = kind;
+      p.textContent = words;
+      talk.append(p);
+      return p;
+    }
+    var question = add("mine", text);
+    var status = add("status muted", helper.dataset.thinking + "…");
+    var answer = null;
+    var ended = false;
+    button.disabled = true;
+    // Keep the newest part in view, until the question itself is at the top.
+    function follow() {
+      if (question.getBoundingClientRect().top < 160) return;
+      status.scrollIntoView({ block: "nearest", behavior: calm.matches ? "auto" : "smooth" });
+    }
+    follow();
+
+    function take(event) {
+      if (event.type === "conversation") helper.dataset.conversation = event.id;
+      else if (event.type === "status") status.textContent = event.text.replace(/\.$/, "") + "…";
+      else if (event.type === "text") {
+        if (!answer) status.before((answer = add("answer", "")));
+        answer.textContent += event.text;
+      } else if (event.type === "part") {
+        status.before.apply(status, Array.from(parse(event.html).body.children));
+      } else if (event.type === "error") {
+        status.before(add("error", event.text));
+        ended = true;
+      } else if (event.type === "done") ended = true;
+      follow();
+    }
+    fetch("/helper/ask", { method: "POST", credentials: "same-origin", body: form })
+      .then(function (r) {
+        if (!r.ok || !r.body) throw new Error("no answer");
+        var reader = r.body.getReader();
+        var decoder = new TextDecoder();
+        var rest = "";
+        function more() {
+          return reader.read().then(function (got) {
+            rest += decoder.decode(got.value || new Uint8Array(), { stream: !got.done });
+            var events = rest.split("\n\n");
+            rest = events.pop();
+            events.forEach(function (e) {
+              take(JSON.parse(e.slice(6))); // after "data: "
+            });
+            if (!got.done) return more();
+          });
+        }
+        return more();
+      })
+      .catch(function () {}) // said below
+      .then(function () {
+        if (!ended) status.before(add("error", helper.dataset.lost));
+        status.remove();
+        button.disabled = false;
+      });
+  }
+  document.addEventListener("submit", function (event) {
+    if (!event.target.matches(".helper-form")) return;
+    event.preventDefault();
+    var words = event.target.elements.text;
+    if (event.target.querySelector("button").disabled) return;
+    askHelper(event.target.closest("[data-helper]"), words.value);
+    words.value = "";
+  });
+  document.addEventListener("click", function (event) {
+    var chip = event.target.closest("[data-say]");
+    if (!chip) return;
+    var helper = chip.closest("[data-helper]");
+    if (!chip.hasAttribute("data-more-words")) return askHelper(helper, chip.dataset.say);
+    var words = helper.querySelector(".helper-form input"); // they still have to finish this one
+    words.value = chip.dataset.say + " ";
+    words.focus();
   });
 
   // --- status that refreshes itself ---

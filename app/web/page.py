@@ -6,7 +6,8 @@ from functools import partial
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
-from app.services import present, texts
+from app.config import get_settings
+from app.services import helper, present, texts
 from app.web.responses import STATIC_VERSION, TEMPLATES_DIR
 
 LANGUAGE_COOKIE = "scopeo_language"  # set by the flag at the top; else the browser decides
@@ -36,6 +37,11 @@ def _here(request: Request) -> str:
     return request.url.path + (f"?{request.url.query}" if request.url.query else "")
 
 
+def has_helper(request: Request) -> bool:
+    """The film helper is only for administrators (decided on 2026-12-25)."""
+    return getattr(request.state, "admin", False) and helper.ready(get_settings())
+
+
 def render(request: Request, name: str, status: int = 200, **ctx):
     lang = language(request)
     ctx.update(
@@ -45,6 +51,7 @@ def render(request: Request, name: str, status: int = 200, **ctx):
         today=date.today(),
         languages=LANGUAGES,
         here=_here(request),
+        has_helper=has_helper(request),
         tr_label=partial(texts.translate_label, lang=lang),
         tr_action=partial(texts.translate_action, lang=lang),
         tr_note=partial(texts.translate_note, lang=lang),
