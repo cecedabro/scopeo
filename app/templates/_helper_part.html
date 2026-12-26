@@ -1,4 +1,5 @@
 {% from "_cards.html" import card as poster_card with context %}
+{% from "_spark.html" import spark %}
 {% macro take(copy) %}
 <form method="post" action="/helper/switch">
   <input type="hidden" name="copy_id" value="{{ copy.copy_id }}">
@@ -10,6 +11,9 @@
 {% macro about(copy) %}<span>{% if copy.quality %}{{ copy.quality }}, {% endif %}{{ copy.size }}<br><span class="muted">{{ t("helper_sharing_one") if copy.sharers == 1 else t("helper_sharing").replace("#", copy.sharers|string) }}{% if copy.languages %} · {{ copy.languages|join(", ") }}{% endif %}</span></span>{% endmacro %}
 {% if part == "titles" %}
 <ul class="strip">{% for r in cards %}<li>{{ poster_card(r) }}</li>{% endfor %}</ul>
+{% if free %}{% set say = "say_add_one" if free == 1 else "say_add" %}<button class="chip add-chip" type="button" data-say="{{ t(say) }}">+ {{ t(say) }}</button>{% endif %}
+{% elif part == "added" %}
+<p class="added">{{ spark() }}<span><a href="/title/{{ card.media_type }}/{{ card.tmdb_id }}"><b>{{ card.title }}</b>{% if card.year %} ({{ card.year }}){% endif %}</a><br><span class="muted">{{ t("helper_added") }}</span></span><a class="button ghost" href="/requests/{{ number }}/remove">{{ t("helper_undo") }}</a></p>
 {% elif part == "downloads" %}
 <div class="panel">
   <h2>{{ t("helper_download") }}</h2>

@@ -1,5 +1,6 @@
 {% extends "_app.html" %}
 {% from "_status.html" import badge, details with context %}
+{% from "_spark.html" import spark %}
 {% block body %}
 <h1>{{ t("your_requests") }}</h1>
 {% if asked is not none %}<p class="notice">{{ t("requested_ok") }}{% if asked %} {{ t("requested_prefix") }} {{ asked }}{% endif %}</p>{% endif %}
@@ -16,7 +17,7 @@
       <span class="thumb">{% if poster %}<img src="{{ poster }}" alt="" width="342" height="513">{% endif %}</span>
       <div class="row-body">
         <strong class="one-line">{{ row.title }}</strong>
-        {{ badge(row, later) }}
+        <span class="badges">{{ badge(row, later) }}{% if row.request_id in by_helper %}<span class="by-ai">{{ spark() }}{{ t("added_by_ai") }}</span>{% endif %}</span>
         {{ details(row, later) }}
       </div>
     </a>

@@ -144,7 +144,7 @@ class Turn {
     this.e = make("div", "turn");
     this.steps = make("ol", "looked");
     this.now = make("p", "status");
-    this.now.append(make("span", "pulse"), make("span", "shimmer", words.thinking + "…"));
+    this.now.append(find(".orb").cloneNode(true), make("span", "shimmer", words.thinking + "…"));
     this.step = ""; // what it is doing now, for the list of steps
     this.answer = null;
     this.sources = new Map();
@@ -347,11 +347,20 @@ find("[data-new]").addEventListener("click", () => {
   remember();
 });
 
+// Going down the page the button becomes only the ball; going up, or at the top, its words are back.
+let before = 0;
+addEventListener("scroll", () => {
+  if (Math.abs(scrollY - before) < 12) return;
+  box.toggleAttribute("data-small", scrollY > before && scrollY > 80);
+  before = scrollY;
+}, { passive: true });
+
 // ---- the page behind it
 // Every page says what the helper can be asked there (templates/_app.html).
 function look() {
   const page = document.querySelector("[data-helper-page]");
   box.hidden = !page;
+  box.removeAttribute("data-small");
   if (!page) return;
   about = page.dataset.about;
   find("[data-label]").textContent = page.dataset.label;
@@ -359,10 +368,12 @@ function look() {
   line.hidden = !about;
   line.lastElementChild.textContent = page.dataset.name;
   find(".chips").replaceChildren(page.content.cloneNode(true));
+  measure();
 }
 document.addEventListener("scopeo:page", look);
 // The panel grows out of the button, so it has to know how wide the button is with these words.
-new ResizeObserver(() => box.style.setProperty("--from", opener.offsetWidth + "px")).observe(opener);
+const measure = () => box.style.setProperty("--from", opener.offsetWidth + "px");
+new ResizeObserver(measure).observe(opener);
 
 // iOS lays the keyboard over the page: keep the panel in the part above it.
 function fit() {
@@ -399,6 +410,8 @@ function recall() {
   }
 }
 
+box.classList.add("still"); // no growing while the page loads
+setTimeout(() => box.classList.remove("still"), 50);
 look();
 fit();
 working();

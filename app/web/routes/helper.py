@@ -1,5 +1,6 @@
 """The film helper: the panel that grows out of the button on every page (static/helper.js). The browser only ever talks to Scopeo: this passes the question on to the helper's
-service and turns what comes back into our own HTML. The service proposes, a tap of the person decides."""
+service and turns what comes back into our own HTML. The service proposes, a tap of the person decides;
+only films they asked to add are added at once (app/internal.py)."""
 
 import asyncio
 import json
@@ -31,6 +32,7 @@ router = APIRouter()
 log = logging.getLogger("scopeo.helper")
 SILENCE = 30.0  # seconds; the service says something at least every 10
 LONGEST_LINE = 100_000
+SHOWN = 6  # posters under one answer
 STOP_LOOK = 0.25  # seconds between two looks if the person pressed stop
 NO_STEP = ("working", "waiting")  # a status that is not something the service is doing
 # What the service can answer to a switch; anything else is "switch_failed".
@@ -103,6 +105,13 @@ def ask(
         return _events(_only_error("helper_empty", lang))
     title = _about(about)
     page = _row(seerr, cookie, title, watcher) if title else None
+    talk_before = conversations.of(conversation, device_id)
+    earlier = [t for t in talk_before.shown if t != title] if talk_before else []
+
+    def loading(kind, tmdb):
+        return bool(watcher and watcher.entries(kind, tmdb))
+
+    named = helper_films.titles(seerr, cookie, [(*t, None) for t in earlier], loading)
     db.close()  # an answer takes a while: do not hold a connection for it
     try:
         talk = conversations.begin(conversation, device_id, user_id, text)
@@ -112,10 +121,16 @@ def ask(
         talk.titles.add(title)
     question = {"conversation": talk.id, "language": lang, "messages": talk.messages[:]}
     if page:
-        fields = ("media_type", "tmdb_id", "title", "year", "state")
-        question["page"] = {k: page[k] for k in fields} | {"title": page["title"][:200]}
+        question["page"] = _short(page)
+    if named:  # so that "add those" means the films under the last answer
+        question["named"] = [_short(row) for row in named]
     draw = Drawing(seerr, cookie, talk, lang, title)
     return _events(_answer(service, question, talk, draw, lang))
+
+
+def _short(row: dict) -> dict:
+    fields = ("media_type", "tmdb_id", "title", "year", "state")
+    return {k: row[k] for k in fields} | {"title": row["title"][:200]}
 
 
 def _events(lines: AsyncIterator[dict]) -> StreamingResponse:
@@ -231,13 +246,20 @@ class Drawing:
         kind = event.get("type")
         if kind == "titles":
             found = [helper.title_of(i) for i in helper.items_of(event)]
-            cards = [
-                c for t in dict.fromkeys(found) if t and t != self._about and (c := self._card(t))
+            found = [
+                t for t in dict.fromkeys(found) if t and t not in (self._about, *self._talk.added)
             ]
-            return self._html("titles", cards=cards) if cards else None
+            cards = [c for t in found if (c := self._card(t))][:SHOWN]
+            self._talk.shown = [(c.media_type, c.tmdb_id) for c in cards]
+            # a series needs a season first, so that goes through its own page
+            free = [c for c in cards if c.status == "requestable" and c.media_type == "movie"]
+            return self._html("titles", cards=cards, free=len(free)) if cards else None
         title = helper.title_of(event)
         if title is None or title not in self._talk.titles:
             return None
+        if kind == "added" and (number := self._talk.added.get(title)):
+            card = self._card(title)
+            return self._html("added", card=card, number=number) if card else None
         if kind == "facts" and event.get("kind") == "download":
             loads = [self._download(i) for i in helper.items_of(event)]
             return self._html("downloads", loads=loads) if loads else None

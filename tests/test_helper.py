@@ -364,13 +364,16 @@ def test_looking_for_films(world, db):
     got = {}
 
     def during(key):
-        for kind in ("new", "popular", "cinema", "search", "library"):
+        for kind in ("new", "popular", "best", "cinema", "search", "library"):
             r = look("films", key, kind=kind, words="dune" if kind == "search" else "", genre="")
             got[kind] = r.json()["rows"]
         got["similar"] = look("films", key, kind="similar", media_type="movie", tmdb_id=5).json()
         got["thriller"] = look("films", key, kind="popular", genre="thriller").json()["rows"]
         got["mine"] = look("mine", key, media_type="movie", tmdb_id=1).json()
         got["bad"] = look("films", key, kind="everything").status_code
+        sixties = {"language": "french", "from_year": 1960, "to_year": 1969, "only": "movie"}
+        got["french"] = look("films", key, kind="best", **sixties).json()["rows"]
+        got["klingon"] = look("films", key, kind="best", language="klingon").status_code
         state["mode"] = "down"
         got["down"] = look("films", key, kind="new").status_code
         state.pop("mode")
@@ -392,6 +395,12 @@ def test_looking_for_films(world, db):
     assert (got["bad"], got["down"]) == (422, 503)
     asked = [c[2] for c in state["calls"] if c[1].startswith("/api/v1/discover/")]
     assert any(p.get("genre") == "53" for p in asked)
+    assert got["french"] and got["klingon"] == 422
+    french = next(p for p in asked if p.get("language") == "fr")
+    assert french["primaryReleaseDateGte"] == "1960-01-01"
+    assert (
+        french["primaryReleaseDateLte"] == "1969-12-31" and french["sortBy"] == "vote_average.desc"
+    )
     assert any(p.get("primaryReleaseDateLte") == date.today().isoformat() for p in asked)
 
 
@@ -450,3 +459,84 @@ def test_stop_needs_someone_who_is_signed_in(world):
     assert client.post("/helper/stop", data={"conversation": "x"}).status_code == 204
     client.cookies.clear()
     assert client.post("/helper/stop", data={"conversation": "x"}).status_code != 204
+
+
+# --- adding to the requests ---
+def add(key, tmdb=1, **more):
+    return look("add", key, media_type="movie", tmdb_id=tmdb, **more).json().get("code")
+
+
+def test_a_film_is_added_as_this_person_and_marked_in_the_requests(world, db):
+    client, state, service = world
+    got = []
+
+    def during(key):
+        got.append(add(key))  # not looked up yet in this conversation
+        look("films", key, kind="search", words="dune")
+        got.extend([add(key), add(key), add(key, 5)])
+
+    service.during = during
+    service.lines = [
+        {"type": "added", "media_type": "movie", "tmdb_id": 1},
+        {
+            "type": "added",
+            "media_type": "movie",
+            "tmdb_id": 2,
+        },  # it was not, whatever the service says
+        {"type": "titles", "items": [{"media_type": "movie", "tmdb_id": 1}]},
+        {"type": "done"},
+    ]
+    parts = [e["html"] for e in ask(client) if e["type"] == "part"]
+    assert got == ["unknown_film", "added", "already_requested", "already_requested"]
+    assert len(parts) == 1 and "/requests/11/remove" in parts[0] and "Dune" in parts[0]
+    assert json.loads(state["posted"])["mediaId"] == 1
+    assert next(c for c in state["calls"] if c[0] == "POST" and c[1] == "/api/v1/request")[3]
+    assert (
+        db.query(AuditEvent).filter_by(event="helper_requested").one().detail == "11 movie 1 Dune"
+    )
+    assert db.query(DownloadEvent).one().state == "requested"
+    assert "by-ai" not in client.get("/requests").text  # requests 9 and 10 were made by hand
+    db.query(AuditEvent).filter_by(event="helper_requested").update({"detail": "10 movie 1 Dune"})
+    db.commit()
+    assert client.get("/requests").text.count('class="by-ai"') == 1
+
+
+def test_adding_has_limits(world, monkeypatch):
+    client, state, service = world
+    got = []
+
+    def during(key):
+        look("films", key, kind="search", words="dune")
+        monkeypatch.setattr(internal, "ADDS", 0)
+        got.append(add(key))
+        monkeypatch.setattr(internal, "ADDS", 5)
+        state["mode"] = "quota"
+        got.append(add(key))
+        state.pop("mode")
+        internal.conversations.answering(key).titles.add(("tv", 9))
+        got.append(look("add", key, media_type="tv", tmdb_id=9).json()["code"])
+        internal.conversations.answering(key).stopped = True
+        got.append(add(key))
+
+    service.during = during
+    key = ask(client)[0]["id"]
+    assert got == ["add_enough", "not_allowed", "which_season", "unknown_film"]
+    assert look("add", key, media_type="movie", tmdb_id=1).status_code == 404  # the answer is over
+    assert "posted" not in state
+
+
+def test_the_next_question_knows_the_films_of_the_last_answer(world):
+    client, _, service = world
+    service.during = lambda key: look("films", key, kind="search", words="dune")
+    service.lines = [
+        {"type": "titles", "items": [{"media_type": "movie", "tmdb_id": n} for n in (1, 2)]},
+        {"type": "done"},
+    ]
+    events = ask(client, about="")
+    assert events[1]["html"].count("add-chip") == 1
+    ask(client, "Voeg die toe", about="", conversation=events[0]["id"])
+    assert [(f["title"], f["state"]) for f in service.asked[1]["named"]] == [
+        ("Dune", "none"),
+        ("Dune 2", "none"),
+    ]
+    assert "named" not in service.asked[0]
