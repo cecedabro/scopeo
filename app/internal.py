@@ -1,6 +1,7 @@
 """The door for the film helper's service: a second, small app on its own port (helper_port), which the public
 address never reaches. It only answers with the key, and only about the conversation that is being answered
-right now. It cannot change anything."""
+right now. The one thing it can change: put a title in the requests of the person who is asking, as that person,
+a few for each question, and only a title that it got from us in that conversation."""
 
 import hmac
 import logging
@@ -12,13 +13,13 @@ from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.clients.seerr import SeerrClient, SeerrError
+from app.clients.seerr import SeerrClient, SeerrError, SeerrForbidden
 from app.clients.seerr_parse import STATUSES
 from app.config import get_settings
 from app.db import SessionLocal
 from app.models import Device
-from app.services import cinema_list, devices, helper_films, inputs
-from app.services.helper import Conversation, conversations
+from app.services import cinema_list, devices, helper_adds, helper_films, inputs
+from app.services.helper import ADDS, Conversation, conversations
 from app.web.deps import get_seerr, is_admin
 
 log = logging.getLogger("scopeo.helper")
@@ -33,6 +34,10 @@ class Films(Asked):
     kind: str = Field(max_length=20)
     words: str = Field("", max_length=100)
     genre: str = Field("", max_length=40)
+    language: str = Field("", max_length=20)  # in English, such as "french"
+    from_year: int = Field(0, ge=0, le=2100)
+    to_year: int = Field(0, ge=0, le=2100)
+    only: str = Field("", max_length=5)
     media_type: str = Field("", max_length=10)
     tmdb_id: int = 0
 
@@ -40,6 +45,10 @@ class Films(Asked):
 class Mine(Asked):
     media_type: str = Field(max_length=10)
     tmdb_id: int
+
+
+class Add(Mine):
+    season: int = Field(0, ge=0, le=99)
 
 
 def with_key(authorization: str = Header("")) -> None:
@@ -103,8 +112,10 @@ def films(asked: Films, seerr: SeerrClient = Depends(get_seerr)) -> dict:
             raise HTTPException(422, "which title?")
         rows = helper_films.similar(seerr, cookie, kind, asked.tmdb_id, _downloading)
         return _answer(talk, rows)
-    if asked.kind not in ("new", "popular", "cinema", "search", "library"):
+    if asked.kind not in ("new", "popular", "best", "cinema", "search", "library"):
         raise HTTPException(422, "unknown kind")
+    if asked.language and asked.language not in helper_films.LANGUAGES:
+        raise HTTPException(422, "unknown language")
     words = inputs.clean_query(asked.words) or ""
     if asked.kind == "search" and not words:
         return {"rows": []}
@@ -113,9 +124,15 @@ def films(asked: Films, seerr: SeerrClient = Depends(get_seerr)) -> dict:
         with SessionLocal() as db:
             cinema = [f.tmdb_id for f in cinema_list.stored(db) if f.tmdb_id]
         cinema = list(dict.fromkeys(cinema))
-    rows = helper_films.find(
-        seerr, cookie, asked.kind, words, asked.genre, cinema, _downloading, date.today()
+    wish = helper_films.Wish(
+        words,
+        asked.genre,
+        helper_films.LANGUAGES.get(asked.language, ""),
+        asked.from_year,
+        asked.to_year,
+        inputs.parse_media_type(asked.only) or "",
     )
+    rows = helper_films.find(seerr, cookie, asked.kind, wish, cinema, _downloading, date.today())
     return _answer(talk, rows)
 
 
@@ -125,6 +142,37 @@ def mine(asked: Mine, seerr: SeerrClient = Depends(get_seerr)) -> dict:
     (decided by the owner on 2026-12-25), and nobody else has the helper yet."""
     _, device, cookie = _who(asked)
     return {"mine": is_admin(seerr, cookie, device)}
+
+
+@app.post("/internal/assistant/add", dependencies=[Depends(with_key)])
+def add(asked: Add, seerr: SeerrClient = Depends(get_seerr)) -> dict:
+    """Put a title in the person's requests. The answer is a code; "added" only when Seerr really took it.
+
+    The service calls this only when the person's own words asked for it. Here we make sure that it stays small
+    and can be undone: a title of this conversation, at most ADDS for a question, never after stop."""
+    talk, device, cookie = _who(asked)
+    title = (asked.media_type, asked.tmdb_id)
+    if title not in talk.titles or talk.stopped:
+        return {"code": "unknown_film"}
+    if title in talk.added:
+        return {"code": "already_requested"}
+    if len(talk.added) >= ADDS:
+        return {"code": "add_enough"}
+    if title[0] == "tv" and not asked.season:
+        return {"code": "which_season"}
+    row = helper_films.title(seerr, cookie, *title, None, _downloading)
+    if row is None:
+        return {"code": "no_answer"}
+    if title[0] == "movie" and row["state"] != "none":
+        return {"code": "already_here" if row["state"] == "here" else "already_requested"}
+    try:
+        number = helper_adds.add(seerr, cookie, device, *title, row["title"], asked.season)
+    except SeerrForbidden:
+        return {"code": "not_allowed"}
+    if not number:
+        return {"code": "already_requested"}
+    talk.added[title] = number
+    return {"code": "added"}
 
 
 class Door:

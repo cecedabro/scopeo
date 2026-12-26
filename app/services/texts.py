@@ -413,7 +413,7 @@ _UI.update(
 # The film helper (web/routes/helper.py).
 _UI.update(
     {
-        "helper_open": ("Ask", "Vraag"),
+        "helper_open": ("What to watch?", "Wat kijken?"),
         "helper_about": ("Ask about this", "Vraag hierover"),
         "helper_title": ("Film helper", "Filmhulp"),
         "helper_intro": (
@@ -421,8 +421,8 @@ _UI.update(
             "Vraag iets over films, series en je downloads. Hij kan ook dingen opzoeken op internet.",
         ),
         "helper_may_be_wrong": (
-            "It can be wrong. Nothing changes until you press a button.",
-            "Het kan fouten maken. Er verandert niets tot jij op een knop drukt.",
+            "It can be wrong. It only adds something when you ask for that.",
+            "Hij kan fouten maken. Hij voegt alleen iets toe als je dat vraagt.",
         ),
         "helper_about_title": ("You are asking about", "Je vraagt over"),
         "helper_box": ("Your question", "Je vraag"),
@@ -446,6 +446,12 @@ _UI.update(
         "say_forgot": ("What is that film about", "Welke film gaat ook alweer over"),
         "chip_tonight": ("What shall we watch tonight?", "Wat zullen we vanavond kijken?"),
         "chip_forgot": ("I forgot a title", "Ik weet de titel niet meer"),
+        "say_add": ("Add these to my requests", "Voeg deze toe aan mijn aanvragen"),
+        "say_add_one": ("Add this one to my requests", "Voeg deze toe aan mijn aanvragen"),
+        "helper_added": ("Added", "Toegevoegd"),
+        "helper_undo": ("Undo", "Haal weg"),
+        "helper_hello": ("What shall we watch?", "Wat gaan we kijken?"),
+        "added_by_ai": ("Added by AI", "Toegevoegd door AI"),
         "helper_download": ("The download", "De download"),
         "helper_copies": ("Other copies", "Andere versies"),
         "helper_sharing": ("# people share it", "# mensen delen hem"),

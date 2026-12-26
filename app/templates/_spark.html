@@ -1,0 +1,3 @@
+{# The sign of the film helper: a play button with a star, in a small ball of moving colour (.orb in style.css). #}
+{% macro spark() %}<svg class="spark" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7.2v11.6c0 .9 1 1.5 1.8 1l8.6-5.8c.7-.5.7-1.5 0-2L7.8 6.2C7 5.7 6 6.3 6 7.200z"/><path d="M18.5 2l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>{% endmacro %}
+{% macro orb() %}<span class="orb">{{ spark() }}</span>{% endmacro %}

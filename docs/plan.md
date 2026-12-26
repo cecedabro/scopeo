@@ -206,7 +206,7 @@ If separate: the CI, Dockerfile and tests live in the new repo (copy Ruilingen's
 
 ## The film helper (built 2026-12-25, off until its settings are there)
 
-The **Ask** button at the bottom right grows into a panel (`static/helper.js`) where an administrator can ask about films, series and downloads.
+The button with the ball at the bottom right (`_spark.html`; only the ball while you scroll down) grows into a panel (`static/helper.js`) where an administrator can ask about films, series and downloads.
 The panel is outside `<main>`, so the conversation stays while pages change. The answers come from a separate service with its own
 model (`assistant/scopeo` in `cecedabro/local-ai-agent`, whose README is the contract). Decided by the owner on 2026-12-25: administrators
 only, for every request including those of others; the others maybe later, with limits.
@@ -214,10 +214,15 @@ only, for every request including those of others; the others maybe later, with 
 - The browser only talks to Scopeo (`web/routes/helper.py`). The service gets a random conversation id, the language, the last six messages
   and the title the page is about. No names, cookies or keys.
 - While it answers, and only then, the service may look things up on a second port (`app/internal.py`, `HELPER_PORT`, 8001). That app is not
-  behind the public address and cannot change anything.
+  behind the public address and can change one thing: `add` puts a title in the requests of the person who asks, as that person.
 - Scopeo draws everything itself. The model's words are plain text; posters are only of titles that Scopeo gave in that conversation, with
   Scopeo's own state; numbers come from the service's facts, not from the model.
-- Nothing changes without a tap. A request is the normal form, with that person's own Seerr rights. Another copy goes to the service's switch
+- Adding films happens at once, without a tap, when the person asks for it in so many words (decided by the owner on 2026-12-26). The service
+  checks the words; Scopeo only accepts a title it gave in that conversation, at most five for a question, and not after stop. A series needs
+  a season, so without one the person picks it on a button. Each one gets an undo link and the label **Added by AI** in the requests
+  (`services/helper_adds.py`: the number of the request is in the audit log, so there is no new table).
+- Looking for films knows a genre, a language, years, films or series only, and the highest scores: `Wish` in `services/helper_films.py`.
+- Anything else changes only after a tap. A request is the normal form, with that person's own Seerr rights. Another copy goes to the service's switch
   door, only for an administrator (here and in Seerr) and only a copy that was offered to that device in the last ten minutes.
 - The service can search the web. Scopeo only shows pages with an https address and names their real host; a link opens in a new tab.
 - **Stop** calls `/helper/stop`; leaving the site also ends the answer. The service then stops the model.

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_spark.html" import orb %}
 {% block header %}
 <header class="topbar">
   <a class="brand" href="/discover" aria-label="Scopeo"><img src="{{ static('icon.png') }}" alt="" width="32" height="32"><span>Scopeo</span></a>
@@ -33,16 +34,21 @@
 {# The helper itself: outside <main>, so a conversation stays when the page changes. Hidden until helper.js runs. #}
 {% block footer %}{% if has_helper %}
 <aside class="helper" data-helper data-state="closed" hidden data-thinking="{{ t('helper_thinking') }}" data-lost="{{ t('helper_lost') }}" data-send="{{ t('helper_send') }}" data-stop="{{ t('helper_stop') }}" data-stopped="{{ t('helper_stopped') }}" data-looked="{{ t('helper_looked') }}" data-sources="{{ t('helper_sources') }}">
-  <button class="helper-open" type="button" aria-expanded="false" aria-controls="helper-panel"><span class="pulse"></span><span data-label>{{ t("helper_open") }}</span></button>
+  <button class="helper-open" type="button" aria-expanded="false" aria-controls="helper-panel">{{ orb() }}<span class="helper-label"><span data-label>{{ t("helper_open") }}</span></span><span class="news"></span></button>
   <section class="helper-panel" id="helper-panel" role="dialog" aria-label="{{ t('helper_title') }}" tabindex="-1" inert>
     <header>
+      {{ orb() }}
       <h2>{{ t("helper_title") }}</h2>
       <button class="button ghost" type="button" data-new>{{ t("helper_new") }}</button>
       <button class="tool" type="button" data-close aria-label="{{ t('helper_close') }}" title="{{ t('helper_close') }}">×</button>
     </header>
     <div class="helper-scroll">
-      <p class="muted">{{ t("helper_intro") }} {{ t("helper_may_be_wrong") }}</p>
       <div class="talk"></div>
+      <div class="hello">
+        {{ orb() }}
+        <p class="hello-words">{{ t("helper_hello") }}</p>
+        <p class="muted">{{ t("helper_intro") }} {{ t("helper_may_be_wrong") }}</p>
+      </div>
     </div>
     <div class="chips"></div>
     <p class="about-line muted" data-about-line hidden>{{ t("helper_about_title") }} <b></b></p>

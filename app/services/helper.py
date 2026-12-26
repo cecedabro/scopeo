@@ -19,6 +19,7 @@ REMEMBER = 6  # messages that go along with a question
 LENGTH = 1500  # characters of one message
 LONGEST = 300.0  # seconds; an answer that takes longer was cut off somewhere
 PER_HOUR = 40  # questions of one person
+ADDS = 5  # titles that one question can add to the requests
 COPY_KEEP = 600.0  # as long as the service itself keeps the id of a copy
 
 
@@ -33,6 +34,8 @@ class Conversation:
     messages: list[dict] = field(default_factory=list)
     titles: set[tuple[str, int]] = field(default_factory=set)  # what the service got from us
     copies: dict[str, tuple[str, int, float, str]] = field(default_factory=dict)
+    added: dict[tuple[str, int], int] = field(default_factory=dict)  # by this question -> request
+    shown: list[tuple[str, int]] = field(default_factory=list)  # posters under the last answer
     answering: bool = False
     stopped: bool = False  # the person pressed stop
     used_at: float = 0.0
@@ -61,6 +64,7 @@ class Conversations:
             self._asked[user_id] = [*asked, now]
             self._all[talk.id] = talk
             talk.answering, talk.stopped, talk.used_at = True, False, now
+            talk.added = {}
             talk.messages = [*talk.messages, {"role": "user", "text": text[:LENGTH]}][-REMEMBER:]
             return talk
 
@@ -72,10 +76,14 @@ class Conversations:
                 talk.messages.pop()  # no answer came: the question does not count
             talk.answering, talk.used_at = False, self._clock()
 
+    def of(self, key: str, device_id: int) -> Conversation | None:
+        """The conversation with this id, when it belongs to this device."""
+        talk = self._all.get(key)
+        return talk if talk and talk.device_id == device_id else None
+
     def stop(self, key: str, device_id: int) -> None:
         """Ends the answer that is being written; web/routes/helper.py looks at this a few times a second."""
-        talk = self._all.get(key)
-        if talk and talk.device_id == device_id:
+        if talk := self.of(key, device_id):
             talk.stopped = True
 
     def answering(self, key: str) -> Conversation | None:
